@@ -3,107 +3,89 @@ SPDX-License-Identifier: AGPL-3.0-only
 Copyright (C) 2026 Vimalesh Jeyavelmani and the AgentOrch Authors
 -->
 
-# Demo scenarios
+# Demo scenario
 
-The local demo seeds nine workflows and starts fifteen instances. Together they
-exercise deterministic tasks, gateways, agent tasks, MCP tools, retries,
-failures, and human work.
+One workflow, five agents, real tools, and a human decision.
 
-![Workflow workspace](../images/console-workflows.png)
+## The situation
 
-## What the seed does
+> “I was charged twice for my subscription and now I can’t reset my password.
+> I need this fixed and I want to know what happened.”
 
-1. Registers the local LLM connection and `opencode-chat` model.
-2. Registers the example MCP server and the demo skills.
-3. Creates the `support-drafter` agent and pins it in the agent workflow.
-4. Deploys all nine workflows.
-5. Starts the demo instances.
+A single general-purpose agent would have to classify, investigate billing,
+debug access, check policy, and write the reply. AgentOrch splits the work and
+keeps the orchestration, state, and audit in the engine.
 
-## The nine workflows
+## The graph
 
-| Workflow | Pattern | Expected demo state |
+```mermaid
+flowchart LR
+    S([Escalation]) --> I[Intake Analyst]
+    I --> F{{Parallel fan-out}}
+
+    F --> B[Billing Analyst<br/>lookup_customer<br/>list_recent_orders<br/>check_refund_policy]
+    F --> T[Technical Analyst<br/>lookup_customer<br/>search_knowledge]
+    F --> P[Policy Analyst<br/>search_knowledge<br/>check_refund_policy]
+
+    B --> J{{Join}}
+    T --> J
+    P --> J
+
+    J --> R[Response Writer]
+    R --> H[Human Review]
+    H --> D{Approved?}
+    D -->|yes| E([Reply approved])
+    D -->|no| X([Escalated])
+```
+
+## What runs
+
+1. **Intake Analyst** classifies the request as billing plus account access,
+   sets urgency, and lists the questions the specialists should answer.
+2. The parallel gateway activates **Billing**, **Technical**, and **Policy** at
+   the same time.
+3. Each specialist calls only its own MCP tools:
+   - billing: customer profile, recent orders, refund policy;
+   - technical: customer profile, knowledge search;
+   - policy: knowledge search, refund policy.
+4. The join waits for all three specialists.
+5. **Response Writer** synthesizes the intake note and all three findings into a
+   customer reply.
+6. The workflow creates a durable human task with the request, findings, and
+   draft.
+7. Approval routes to **Reply approved**; rejection routes to an escalation
+   end state.
+
+## Two seeded runs
+
+| Run | State | What it shows |
 | --- | --- | --- |
-| **Sequential work** (`start-jw1-jw2-end`) | Two service tasks across two workers | Two completed instances |
-| **Order fulfillment** (`order-fulfillment`) | Exclusive gateway, validation, payment | Three completed, one active failure (declined payment) |
-| **Parallel enrichment** (`parallel-enrichment`) | Parallel split and durable join | Two completed instances |
-| **Inclusive routing** (`inclusive-routing`) | Multiple conditional branches | Two completed instances |
-| **Coin flip** (`coin-flip`) | Agent plus skill | One completed instance |
-| **MCP agent** (`mcp-agent`) | Agent discovers and calls an MCP tool | One completed instance |
-| **Agent draft review** (`agent-review`) | Agent registry, MCP tool, guardrails, human review | One active instance with an open human task |
-| **Agent approval tool** (`agent-approval-tool`) | Agent calls `request_human_review` | One active instance with an open human task |
-| **Manager approval** (`approval-wait`) | Durable service task waiting for an external worker | One active instance |
+| Waiting for review | `ACTIVE` | The full multi-agent analysis is complete and a person must decide |
+| Approved | `COMPLETED` | The approval path and a finished, auditable instance |
 
-## What each one proves
+## What to look for
 
-### Sequential work
+- **Agents** — five versioned definitions, each with its own prompt, model,
+  skills, MCP tools, and guardrails.
+- **Billing Analyst** — three MCP tools selected individually.
+- **Technical Analyst** — a different tool set.
+- **Policy Analyst** — policy and knowledge tools.
+- **Human Tasks** — the draft plus all specialist findings.
+- **Instance** — element history, variables, agent sessions, and tool calls.
+- **Agentic → Models / LLM Connections** — infrastructure stays outside the
+  workflow JSON.
 
-The simplest graph: start, a Java worker task, a Python worker task, end. It
-proves that two different worker runtimes can participate in one instance and
-that output mappings flow between tasks.
+## Why it matters
 
-### Order fulfillment
+The interesting part is not that an LLM can write a support reply. It is that
+the platform can:
 
-![Failure queue](../images/console-failures.png)
+- run five agents in one durable instance;
+- fan out and join without losing a branch;
+- give each agent a different tool scope;
+- survive retries and worker restarts;
+- pause for a human without holding a thread;
+- keep the model, endpoint, and key out of the graph; and
+- show exactly what every agent did, in order.
 
-Validation routes a bad order to a rejection branch, a valid order to payment
-and completion, and a declined payment to an operator-visible failure. It shows
-an exclusive gateway, a failure record, and the operations log.
-
-### Parallel enrichment
-
-![Parallel enrichment](../images/console-parallel.png)
-
-Two branches run at the same time and join before the final task. The join is
-durable: a restart does not lose one branch's completion.
-
-### Inclusive routing
-
-![Inclusive routing](../images/console-inclusive.png)
-
-Every branch whose condition matches runs. The instance continues when the
-activated branches complete, not when all possible branches complete.
-
-### Coin flip
-
-A small agent task with a skill. It shows the agent worker loading instructions
-from the skills registry and writing a final output.
-
-### MCP agent
-
-The agent is asked to add two numbers. It discovers the `add` tool from the
-example MCP server, calls it, and answers with the result. The workflow does not
-tell the model the tool name.
-
-### Agent draft review
-
-![Agent registry](../images/console-agents.png)
-
-The workflow references `support-drafter`. At deploy time the engine pins the
-agent version, resolves `opencode-chat`, expands `support-triage`, adds the
-`example` MCP tool `add`, and records the `prompt-injection` guardrail policy
-name. The agent drafts a reply; a human reviews it in the inbox.
-
-![Human task inbox](../images/console-human-tasks.png)
-
-### Agent approval tool
-
-The agent calls `request_human_review` before finalizing. The workflow pauses
-without holding a thread. Completing the human task resumes the same agent
-conversation with the decision.
-
-### Manager approval
-
-The instance reaches a `manager-approval` service task. No worker consumes that
-job type in the demo, so the instance stays active. It demonstrates that a
-long-running wait is durable and visible without occupying a worker.
-
-## What to explore in the Console
-
-1. Open **Dashboard** and compare active instances with the open failure.
-2. Open **Workflows** and inspect the graph for each scenario.
-3. Open **Human Tasks** and inspect the agent draft and approval tool tasks.
-4. Open **Failures** and resolve or terminate the declined payment.
-5. Open **Agentic → Agents** and compare versions of `support-drafter`.
-6. Open **Models** and **LLM Connections** to see how agent infrastructure is
-   resolved outside the workflow.
-7. Open an instance and follow its variables, elements, jobs, and operations log.
+See the [Console tour](console-tour.md) for screenshots of each step.

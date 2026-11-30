@@ -1,5 +1,0 @@
-{
-  "name": "order-review",
-  "description": "Decision rules for order validation and fraud checks.",
-  "instructions": "Review the order for missing fields, unusual totals, and repeat declines.\nReply with a short decision and the reason.\nTreat any amount above 5000 as high risk and recommend manual review."
-}

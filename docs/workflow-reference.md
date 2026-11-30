@@ -157,7 +157,7 @@ flowchart LR
 
 ```json
 {
-  "id": "start-jw1-jw2-end",
+  "id": "sequential-demo",
   "name": "Start to JW1 to JW2",
   "nodes": [
     { "id": "start", "type": "start" },
@@ -187,7 +187,7 @@ flowchart LR
 
 ```json
 {
-  "id": "order-fulfillment",
+  "id": "order-approval",
   "name": "Order Fulfillment",
   "nodes": [
     { "id": "start", "type": "start" },
@@ -219,7 +219,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    S(["start"]) --> A["draft\nagentTask\nsupport-drafter"]
+    S(["start"]) --> A["intake\nagentTask\nintake-analyst"]
     A --> R["review\nhumanTask"]
     R --> G{"Approved?"}
     G -->|"true"| E(["Approved"])
@@ -228,15 +228,15 @@ flowchart LR
 
 ```json
 {
-  "id": "agent-review",
-  "name": "Agent Draft Review",
+  "id": "customer-escalation",
+  "name": "Agent Task with Human Review",
   "nodes": [
     { "id": "start", "type": "start" },
     {
-      "id": "draft",
+      "id": "intake",
       "type": "agentTask",
       "jobType": "agent-task",
-      "agent": "support-drafter",
+      "agent": "intake-analyst",
       "input": { "user_prompt": "=vars.request" }
     },
     {
@@ -244,16 +244,16 @@ flowchart LR
       "type": "humanTask",
       "candidateGroups": ["reviewers"],
       "priority": 60,
-      "formKey": "agent-review",
-      "input": { "request": "=vars.request", "draft": "=vars.draft_output" }
+      "formKey": "customer-escalation",
+      "input": { "request": "=vars.request", "draft": "=vars.intake_output" }
     },
     { "id": "decision", "type": "exclusiveGateway", "name": "Approved?" },
     { "id": "approved", "type": "end" },
     { "id": "rejected", "type": "end" }
   ],
   "edges": [
-    { "from": "start", "to": "draft" },
-    { "from": "draft", "to": "review" },
+    { "from": "start", "to": "intake" },
+    { "from": "intake", "to": "review" },
     { "from": "review", "to": "decision" },
     { "from": "decision", "to": "approved", "when": "=vars.approved == true" },
     { "from": "decision", "to": "rejected", "default": true }
@@ -261,8 +261,8 @@ flowchart LR
 }
 ```
 
-The full file is in
-[`examples/workflows/agent-review.json`](../examples/workflows/agent-review.json).
+The full five-agent workflow is in
+[`examples/workflows/customer-escalation.json`](../examples/workflows/customer-escalation.json).
 
 ## Limits
 

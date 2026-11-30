@@ -22,12 +22,9 @@ PostgreSQL so an instance can survive process loss without losing its place.
 
 A failed service or agent job can be retried with backoff. The instance records
 each attempt, the error, and the resulting state. Failures that exhaust retries
-become operator-visible failures.
-
-![Failure queue](../images/console-failures.png)
-
-An operator can resolve a failure to requeue the job, or terminate it with a
-reason. Every action is recorded in the operations log.
+become operator-visible failures. An operator can resolve a failure to requeue
+the job, or terminate it with a reason. Every action is recorded in the
+operations log.
 
 ## Agent tool-step checkpoints
 

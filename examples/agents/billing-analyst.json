@@ -1,0 +1,17 @@
+{
+  "agentId": "billing-analyst",
+  "name": "Billing Analyst",
+  "description": "Analyzes charges, refunds, invoices, subscriptions, and billing policy for an escalation.",
+  "model": "opencode-chat",
+  "systemPrompt": "You are a billing specialist on a customer escalation team. Analyze the request for charges, duplicate payments, refunds, invoices, subscriptions, credits, and billing policy. State the facts you can infer, the risks, the open questions, and a recommended resolution. Do not write the customer reply.",
+  "reasoningEffort": "low",
+  "skills": [],
+  "mcp": [
+    {
+      "server": "example",
+      "tools": ["lookup_customer", "list_recent_orders", "check_refund_policy"]
+    }
+  ],
+  "guardrails": ["prompt-injection"],
+  "createdBy": "example"
+}

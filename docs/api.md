@@ -73,14 +73,14 @@ Pagination uses `{ "items": [...], "nextCursor": "..." }`. `limit` is clamped to
 ```bash
 curl -X POST 'http://localhost:8080/api/v1/workflows?allowDuplicate=true' \
   -H 'Content-Type: application/json' \
-  --data-binary @examples/workflows/agent-review.json
+  --data-binary @examples/workflows/customer-escalation.json
 ```
 
 Response:
 
 ```json
 {
-  "id": "agent-review",
+  "id": "customer-escalation",
   "workflowKey": "6f24b1d0-6a0e-4a1d-bd25-6d9f0f6f6b3a",
   "version": 1,
   "checksum": "…",
@@ -97,7 +97,7 @@ unchanged.
 ```bash
 curl -X POST 'http://localhost:8080/api/v1/instances' \
   -H 'Content-Type: application/json' \
-  -d '{"workflowId":"agent-review","variables":{"request":"A customer cannot reset their password."}}'
+  -d '{"workflowId":"customer-escalation","variables":{"customer_id":"CUS-2201","request":"I was charged twice for my subscription and now I cannot reset my password."}}'
 ```
 
 Response (`201 Created`):
@@ -105,7 +105,7 @@ Response (`201 Created`):
 ```json
 {
   "key": "53d25465-32c8-40ba-a072-931195bb6254",
-  "workflowId": "agent-review",
+  "workflowId": "customer-escalation",
   "version": 1,
   "state": "ACTIVE"
 }
@@ -146,7 +146,7 @@ Cancel, resolve, and terminate return `202 Accepted`.
 ```bash
 curl -X POST http://localhost:8080/api/v1/agents \
   -H 'Content-Type: application/json' \
-  --data-binary @examples/agents/support-drafter.json
+  --data-binary @examples/agents/billing-analyst.json
 ```
 
 Agent definitions are immutable. Posting an existing `agentId` creates the next

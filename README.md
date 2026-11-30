@@ -9,128 +9,122 @@ Copyright (C) 2026 Vimalesh Jeyavelmani and the AgentOrch Authors
 
 ### The agentic orchestration platform for production AI agents
 
-**Design, run, and audit agentic workflows** on versioned JSON DAGs — deterministic
-tasks, LLM agents, MCP tools, gateways, and human approvals in one durable engine.
+**Five agents. One customer escalation. One durable, auditable workflow.**
 
 [Console tour](docs/console-tour.md) · [Agentic assets](docs/agentic-assets.md) ·
 [Workflow reference](docs/workflow-reference.md) · [API](docs/api.md) ·
-[Architecture](docs/architecture.md) · [Demo scenarios](docs/demo-scenarios.md) ·
-[Request a demo](mailto:vimaleshbe@gmail.com)
+[Comparison](docs/comparison.md) · [Request a demo](mailto:vimaleshbe@gmail.com)
 
 </div>
 
-![AgentOrch visual workflow designer](images/console-designer.png)
+<p align="center">
+  <img src="media/agentorch-console-tour.gif" alt="AgentOrch Console tour: a five-agent customer escalation workflow" width="100%" />
+</p>
 
-> **This is the public showcase repository.** It contains documentation and
-> screenshots, not the platform source. For a walkthrough, access, or commercial
-> licensing, email **[vimaleshbe@gmail.com](mailto:vimaleshbe@gmail.com)**.
+<p align="center">
+  <a href="media/agentorch-console-tour.mp4">Watch the full-quality recording</a>
+</p>
 
-## What is AgentOrch?
+> **This is the public showcase repository.** It contains documentation, images,
+> a recording, and example JSON — not the platform source. For a walkthrough,
+> access, or commercial licensing, email
+> **[vimaleshbe@gmail.com](mailto:vimaleshbe@gmail.com)**.
 
-AgentOrch is a self-hosted control plane for agentic systems. It executes
-versioned JSON DAGs that mix:
+## The use case
 
-- **deterministic service tasks** for ordinary business logic;
-- **LLM agent tasks** with versioned prompts, skills, MCP tools, reasoning, and
-  an audited conversation;
-- **human tasks** for approvals, reviews, and escalations that wait durably
-  without holding a worker.
+A customer was charged twice and cannot reset their password. Instead of one
+general-purpose agent, AgentOrch fans the work out to specialists, joins their
+findings, drafts the reply, and sends it to a human reviewer.
 
-The engine owns state, versioning, retries, failures, dispatch, and recovery.
-A dedicated agent worker owns the model loop. The Console gives operators one
-place to inspect definitions, instances, variables, failures, and human work.
+```mermaid
+flowchart LR
+    S([Escalation]) --> I[Intake Analyst<br/>classify + triage]
+    I --> F{{Parallel fan-out}}
 
-## Why teams look at it
+    F --> B[Billing Analyst<br/>charges + refund policy]
+    F --> T[Technical Analyst<br/>access + troubleshooting]
+    F --> P[Policy Analyst<br/>risk + compliance]
 
-| Problem | AgentOrch approach |
-| --- | --- |
-| Agent configuration is scattered across graphs and prompt files | A versioned agent registry with prompts, models, skills, MCP tools, guardrails, and immutable history |
-| Provider keys and endpoints leak into workflow JSON | LLM connections and model aliases keep infrastructure out of workflow definitions |
-| A retried agent repeats side effects | Tool-step checkpoints replay completed tool calls instead of re-executing them |
-| Approvals lose the agent's context | Durable human tasks pause the workflow and resume the same agent conversation |
-| Operations are a black box | Instance timelines, variables, failures, human tasks, and an operations log in one Console |
-| One model provider becomes a lock-in | Provider-neutral connections and model registry; LiteLLM can act as the multi-provider gateway |
+    B --> J{{Join findings}}
+    T --> J
+    P --> J
 
-## A tour in five screens
-
-### Versioned agents
-
-The **Agentic → Agents** tab keeps one definition for model, prompt, reasoning,
-skills, MCP tools, and guardrails. Definitions are immutable; changing an agent
-creates the next version, and deployments pin the version they resolve.
-
-![Agent registry with version history](images/console-agents.png)
-
-### A guided agent wizard
-
-Basics, model, tools, and review. Models come from the registry; skills and MCP
-tools come from their own registries; each MCP tool is selected individually.
-
-![Agent wizard on the model step](images/console-agent-model.png)
-
-### Models and connections
-
-A **model** is the alias an agent selects. A **connection** is where it is
-served — provider, base URL, and API key. The engine passes endpoint, model, and
-key to the worker only when it creates the job.
-
-![Model registry](images/console-models.png)
-
-![LLM connections](images/console-llm-connections.png)
-
-### Human work that does not lose state
-
-An agent can call `request_human_review`. The workflow pauses without holding a
-thread; the task appears in the Human Tasks inbox; completing it resumes the
-same conversation with the decision.
-
-![Human task inbox with an agent draft under review](images/console-human-tasks.png)
-
-### Run-level audit
-
-Every agent task persists its conversation, tool calls, usage, model, and
-output. Every instance keeps its variables, element history, failures, and
-operations events.
-
-![Instance detail with variables and history](images/console-instance.png)
-
-## Agentic assets
-
-AgentOrch separates the reusable pieces of an agent:
-
-| Asset | What it answers | Where it lives |
-| --- | --- | --- |
-| **Agent** | Which prompt, model, tools, and guardrails define this agent? | Agent registry |
-| **Skill** | Which reusable instructions should be loaded? | Skills registry |
-| **MCP server** | Which tools can this agent call? | MCP registry with a tool allowlist |
-| **Model** | Which model alias can agents select? | Model registry |
-| **Connection** | Which endpoint and key serve that model? | LLM connection registry |
-
-The chain is deliberate:
-
-```text
-workflow node → agent → model → connection
+    J --> R[Response Writer<br/>synthesize reply]
+    R --> H[Human Review<br/>reviewers]
+    H --> D{Approved?}
+    D -->|yes| E([Send reply])
+    D -->|no| X([Escalate])
 ```
 
-A workflow only references an agent. At deploy time the engine pins the agent
-version and resolves the model and connection. The API key is injected into the
-job payload at job creation; it is not written into the workflow definition.
+### Five agents
 
-See [Agentic assets](docs/agentic-assets.md) for the full model.
+| Agent | Responsibility | Skills | MCP tools |
+| --- | --- | --- | --- |
+| **Intake Analyst** | Classifies the request, urgency, impact, and what specialists should investigate | `support-triage` | — |
+| **Billing Analyst** | Duplicate charge, refund eligibility, invoice and subscription context | — | `lookup_customer`, `list_recent_orders`, `check_refund_policy` |
+| **Technical Analyst** | Access, password reset, likely technical causes, diagnostics | — | `lookup_customer`, `search_knowledge` |
+| **Policy Analyst** | Refund/credit policy, privacy, security, promises the reply must not make | — | `search_knowledge`, `check_refund_policy` |
+| **Response Writer** | Synthesizes all findings into one careful customer reply | `support-triage` | — |
 
-## Durable execution by design
+Each agent gets only the tools it needs. The MCP server is not exposed as a
+single all-or-nothing integration.
 
-PostgreSQL is the source of truth. Redis provides low-latency dispatch
-wake-ups. Workers receive durable jobs over gRPC.
+## What the demo proves
 
-- Workflows and agent definitions are versioned; running instances stay pinned.
-- Retries use backoff and classify failures.
-- Agent tool calls are checkpointed, so a retry can replay a completed step
-  without repeating the side effect.
-- Human tasks and failed jobs survive restarts and worker loss.
-- Operators can resolve failures, cancel instances, and inspect every event.
+| Capability | In this workflow |
+| --- | --- |
+| **Multi-agent orchestration** | Five agents in one durable instance |
+| **Parallel fan-out and join** | Billing, technical, and policy run concurrently; the join waits for all three |
+| **Agent registry** | Five versioned definitions with prompts, models, skills, MCP tools, and guardrails |
+| **Skills registry** | `support-triage` loaded into intake and response writing |
+| **MCP tool scoping** | Each specialist sees only its own tools |
+| **Model and connection registry** | `opencode-chat` served by `litellm-local`; no provider details in the workflow JSON |
+| **Human-in-the-loop** | A reviewer sees all findings and the draft before approval |
+| **Audit** | Every agent turn, tool call, usage record, and instance event is persisted |
 
-See [Durability and human tasks](docs/durability-and-human-tasks.md).
+The demo seeds two runs:
+
+- one **waiting for human review**
+- one **approved and completed**
+
+## Screenshots
+
+### The workflow
+
+![Customer Escalation Triage workflow graph](images/console-workflows.png)
+
+The graph is a versioned JSON DAG. Intake runs first, three specialists run in
+parallel, and the join waits for all of them before the response writer starts.
+
+### The agents
+
+![Five versioned agents in the Agentic registry](images/console-agents.png)
+
+Each agent is an immutable version with its own model, prompt, skills, MCP
+tools, and guardrails. Deployments pin the resolved version.
+
+### Scoped MCP tools
+
+![Billing agent wizard with three MCP tools selected](images/console-agent-editor.png)
+
+The billing agent gets `lookup_customer`, `list_recent_orders`, and
+`check_refund_policy`. The technical and policy agents get different tools.
+
+### Human review with full context
+
+![Human review task with specialist findings and the draft](images/console-human-tasks.png)
+
+The reviewer sees the request, the intake note, all three specialist findings,
+and the drafted reply before approving or rejecting.
+
+![Human review draft](images/console-human-review-draft.png)
+
+### Auditable execution
+
+![Completed multi-agent instance with variables and history](images/console-instance.png)
+
+Every element, variable, agent session, tool call, and event is available on the
+instance page.
 
 ## Architecture at a glance
 
@@ -147,29 +141,21 @@ flowchart LR
 ```
 
 One engine serves the REST API, Console, and gRPC job streams. Workers are
-separate processes: Spring Boot, Python, and a dedicated Microsoft Agent
-Framework worker for `agent-task`.
+separate processes. PostgreSQL is the source of truth; Redis provides
+low-latency dispatch wake-ups.
 
 See [Architecture](docs/architecture.md).
 
-## Demo scenarios
+## How AgentOrch compares
 
-The local demo seeds nine workflows that exercise the platform end to end:
+AgentOrch is not a drop-in replacement for a graph library, a tracing service,
+or an automation canvas. It combines the execution model, agent registry,
+model/connection registry, tool governance, durable human work, and run-level
+audit in one deployable control plane.
 
-| Scenario | What it demonstrates |
-| --- | --- |
-| **Sequential work** | Deterministic service tasks across two workers |
-| **Order fulfillment** | Exclusive gateways, branches, and a declined-payment failure |
-| **Parallel enrichment** | Parallel split and durable join |
-| **Inclusive routing** | Multiple conditional branches |
-| **Coin flip** | Agent + skill |
-| **MCP agent** | Agent tool discovery and an MCP call |
-| **Agent draft review** | Agent registry, MCP tool, guardrails, and human approval |
-| **Agent approval tool** | Human-in-the-loop tool call that resumes the same conversation |
-| **Manager approval** | Standalone durable human task |
-
-See [Demo scenarios](docs/demo-scenarios.md) for the expected states and what to
-look for in the Console.
+The [comparison guide](docs/comparison.md) covers **LangGraph + LangSmith**,
+**n8n**, **Temporal**, **CrewAI / AutoGen**, and **Dify / Flowise** — where each
+is strong, and where AgentOrch fits.
 
 ## Documentation
 
@@ -182,20 +168,17 @@ look for in the Console.
 | [Durability and human tasks](docs/durability-and-human-tasks.md) | Checkpoints, retries, durable waits, and agent HITL |
 | [Operations and security](docs/operations-and-security.md) | Health, scaling, credentials, recovery, and hardening |
 | [Architecture](docs/architecture.md) | Components, execution flow, and operational model |
-| [Demo scenarios](docs/demo-scenarios.md) | The nine demo workflows and what each proves |
-| [Examples](examples/README.md) | Workflow, skill, agent, model, and connection JSON |
+| [Demo scenarios](docs/demo-scenarios.md) | The customer escalation workflow and its two runs |
+| [Comparison](docs/comparison.md) | AgentOrch vs other agentic orchestration platforms |
+| [Examples](examples/README.md) | The workflow, five agents, skill, MCP, model, and connection JSON |
 | [FAQ](docs/faq.md) | Source access, providers, secrets, licensing, and contact |
 
 ## About this repository
 
-This repository is intentionally **documentation, images, and example JSON only**.
-It is the public-facing view of AgentOrch: a place to understand the product,
-review the Console experience, and decide whether to go deeper. The
-[`examples/`](examples/README.md) folder contains the workflow and registry
-payloads used by the demo; it does not contain platform source.
-
-The platform source, deployment configuration, and example applications are not
-published here.
+This repository is intentionally **documentation, images, a recording, and
+example JSON only**. It is the public-facing view of AgentOrch. The platform
+source, deployment configuration, and worker applications are not published
+here.
 
 ## Contact
 
@@ -208,9 +191,9 @@ GitHub: [@vibe-coderr](https://github.com/vibe-coderr)
 
 ## License and trademark
 
-Documentation and images in this repository are licensed under the
-**GNU Affero General Public License v3.0** (`LICENSE`). See `NOTICE`,
-`PROVENANCE.md`, and `TRADEMARK.md`.
+Documentation, images, and the recording are licensed under the **GNU Affero
+General Public License v3.0** (`LICENSE`). See `NOTICE`, `PROVENANCE.md`, and
+`TRADEMARK.md`.
 
 AgentOrch and the AgentOrch logo are trademarks of the project owner. The name
 and logo may not be used to imply endorsement or to brand a derived product

@@ -21,7 +21,7 @@ An agent definition contains:
 
 | Field | Meaning |
 | --- | --- |
-| `agentId` | Stable identifier, for example `support-drafter` |
+| `agentId` | Stable identifier, for example `billing-analyst` |
 | `version` | Immutable integer assigned by the server |
 | `name`, `description` | Display metadata |
 | `model` | Alias selected from the model registry |
@@ -43,7 +43,7 @@ A workflow node can stay small:
 {
   "type": "agentTask",
   "jobType": "agent-task",
-  "agent": "support-drafter",
+  "agent": "billing-analyst",
   "input": {
     "user_prompt": "=vars.request"
   }

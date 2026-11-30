@@ -5,31 +5,40 @@ Copyright (C) 2026 Vimalesh Jeyavelmani and the AgentOrch Authors
 
 # Examples
 
-These are the JSON assets used by the AgentOrch demo. They are data, not source
-code: nine workflow definitions, three skills, one agent definition, and the
-model/connection registry payloads.
+The JSON assets for the **Customer Escalation Triage** demo: one workflow, five
+agents, one skill, one MCP registration, and the model and connection payloads.
+No platform source.
 
-## Order matters
-
-Register infrastructure before agents, and agents before workflows that
-reference them:
+## Registration order
 
 ```text
-connection → model → skills → MCP server → agent → workflows → instances
+connection → model → skills → MCP server → agents → workflow → instances
 ```
-
-## Registry payloads
 
 | File | Purpose |
 | --- | --- |
-| [`registry/litellm-local.json`](registry/litellm-local.json) | Local LiteLLM connection. Replace `sk-changeme` with your key. |
-| [`registry/opencode-chat.json`](registry/opencode-chat.json) | Model alias used by the demo agent. |
-| [`agents/support-drafter.json`](agents/support-drafter.json) | Versioned agent definition. |
-| [`skills/coin-flip.json`](skills/coin-flip.json) | Minimal skill. |
-| [`skills/order-review.json`](skills/order-review.json) | Order review instructions. |
-| [`skills/support-triage.json`](skills/support-triage.json) | Support triage instructions. |
+| [`registry/litellm-local.json`](registry/litellm-local.json) | LLM connection. Replace `sk-changeme` with your key. |
+| [`registry/opencode-chat.json`](registry/opencode-chat.json) | Model alias used by every agent. |
+| [`skills/support-triage.json`](skills/support-triage.json) | Shared triage skill. |
+| [`registry/mcp-example.json`](registry/mcp-example.json) | MCP server and tool allowlist. |
+| [`agents/intake-analyst.json`](agents/intake-analyst.json) | Classifies the escalation. |
+| [`agents/billing-analyst.json`](agents/billing-analyst.json) | Duplicate charge and refund analysis. |
+| [`agents/technical-analyst.json`](agents/technical-analyst.json) | Access and reset diagnostics. |
+| [`agents/policy-analyst.json`](agents/policy-analyst.json) | Policy, privacy, and risk constraints. |
+| [`agents/response-writer.json`](agents/response-writer.json) | Synthesizes the customer reply. |
+| [`workflows/customer-escalation.json`](workflows/customer-escalation.json) | The five-agent workflow. |
 
-Register them through the Console or the API:
+## Agents and tools
+
+| Agent | Skills | MCP tools |
+| --- | --- | --- |
+| Intake Analyst | `support-triage` | — |
+| Billing Analyst | — | `lookup_customer`, `list_recent_orders`, `check_refund_policy` |
+| Technical Analyst | — | `lookup_customer`, `search_knowledge` |
+| Policy Analyst | — | `search_knowledge`, `check_refund_policy` |
+| Response Writer | `support-triage` | — |
+
+## Register the assets
 
 ```bash
 curl -X POST http://localhost:8080/api/v1/llm-connections \
@@ -44,83 +53,71 @@ curl -X POST http://localhost:8080/api/v1/skills \
   -H 'Content-Type: application/json' \
   --data-binary @examples/skills/support-triage.json
 
-curl -X POST http://localhost:8080/api/v1/agents \
-  -H 'Content-Type: application/json' \
-  --data-binary @examples/agents/support-drafter.json
-```
-
-The MCP server registration is simpler as a small payload:
-
-```bash
 curl -X POST http://localhost:8080/api/v1/mcp-servers \
   -H 'Content-Type: application/json' \
-  -d '{"name":"example","url":"http://mcp-example:8000/mcp","enabled":true,"tools":["add"]}'
+  --data-binary @examples/registry/mcp-example.json
 ```
 
-## Workflows
+Register the five agents:
 
-| File | Pattern | Suggested input | Expected demo state |
-| --- | --- | --- | --- |
-| [`workflows/start-jw1-jw2-end.json`](workflows/start-jw1-jw2-end.json) | Two deterministic service tasks | `{"demo":true}` | `COMPLETED` |
-| [`workflows/order-fulfillment.json`](workflows/order-fulfillment.json) | Exclusive gateway + failure | `{"order":{"id":"ORD-1042","total":249.5}}` | `COMPLETED` |
-| [`workflows/parallel-enrichment.json`](workflows/parallel-enrichment.json) | Parallel split and join | `{"customerId":"CUS-2201"}` | `COMPLETED` |
-| [`workflows/inclusive-routing.json`](workflows/inclusive-routing.json) | Inclusive routing | `{"email":true,"sms":true}` | `COMPLETED` |
-| [`workflows/coin-flip.json`](workflows/coin-flip.json) | Agent + skill | `{}` | `COMPLETED` |
-| [`workflows/mcp-agent.json`](workflows/mcp-agent.json) | Agent + MCP tool | `{}` | `COMPLETED` |
-| [`workflows/agent-review.json`](workflows/agent-review.json) | Agent registry + human review | `{"request":"A customer cannot reset their password."}` | `ACTIVE` with a human task |
-| [`workflows/agent-approval-tool.json`](workflows/agent-approval-tool.json) | Agent human-in-the-loop tool | `{"request":"A customer was charged twice."}` | `ACTIVE` with a human task |
-| [`workflows/approval-wait.json`](workflows/approval-wait.json) | Durable service-task wait | `{"requestId":"REQ-77"}` | `ACTIVE` |
+```bash
+for agent in intake-analyst billing-analyst technical-analyst policy-analyst response-writer; do
+  curl -X POST http://localhost:8080/api/v1/agents \
+    -H 'Content-Type: application/json' \
+    --data-binary @examples/agents/$agent.json
+done
+```
 
-## Deploy a workflow
+## Deploy and run
 
 ```bash
 curl -X POST http://localhost:8080/api/v1/workflows \
   -H 'Content-Type: application/json' \
-  --data-binary @examples/workflows/agent-review.json
-```
+  --data-binary @examples/workflows/customer-escalation.json
 
-## Start an instance
-
-```bash
 curl -X POST http://localhost:8080/api/v1/instances \
   -H 'Content-Type: application/json' \
-  -d '{"workflowId":"agent-review","variables":{"request":"A customer cannot reset their password."}}'
+  -d '{
+    "workflowId": "customer-escalation",
+    "variables": {
+      "customer_id": "CUS-2201",
+      "request": "I was charged twice for my subscription and now I cannot reset my password. I need this fixed and I want to know what happened."
+    }
+  }'
 ```
 
-Read it back:
+The instance runs intake, three parallel specialists, and the response writer,
+then waits at **Review escalation reply**.
+
+## Approve the run
+
+Find the task:
 
 ```bash
-curl http://localhost:8080/api/v1/instances/<instance-key>
+curl 'http://localhost:8080/api/v1/human-tasks?instanceKey=<instance-key>&limit=1'
 ```
 
-## Agent workflow shape
+Assign and complete it:
 
-The agent workflow only references the agent:
+```bash
+curl -X POST http://localhost:8080/api/v1/human-tasks/<task-key>/assign \
+  -H 'Content-Type: application/json' \
+  -d '{"assignee":"demo-reviewer"}'
 
-```json
-{
-  "id": "draft",
-  "type": "agentTask",
-  "jobType": "agent-task",
-  "agent": "support-drafter",
-  "input": {
-    "user_prompt": "=vars.request"
-  }
-}
+curl -X POST http://localhost:8080/api/v1/human-tasks/<task-key>/complete \
+  -H 'Content-Type: application/json' \
+  -d '{"completedBy":"demo-reviewer","variables":{"approved":true}}'
 ```
 
-At deploy time the engine pins the agent version and resolves the model and
-connection. At job creation it adds the connection's current API key to the job
-payload. The workflow JSON stays free of provider details.
+The approval routes the workflow to **Reply approved** and completes the
+instance.
 
 ## Notes
 
-- `litellm-local.json` contains the placeholder `sk-changeme`; never commit a
-  real key.
-- `support-drafter.json` expects the `support-triage` skill and the `example`
-  MCP server to exist first.
-- Agent-backed workflows need a reachable model endpoint. Direct agent tasks
-  (`coin-flip`, `mcp-agent`, `agent-approval-tool`) carry their own endpoint and
-  key in the demo files.
-- Human task and failure states are intentional demo data, not errors in the
-  workflow engine.
+- `litellm-local.json` has the placeholder `sk-changeme`; never commit a real
+  key.
+- The MCP server's tool list must include every tool an agent selects.
+- Agents are immutable. Registering an existing `agentId` creates the next
+  version.
+- The workflow JSON contains no model endpoint or key. The engine resolves them
+  from the agent's model and connection at deploy and job-creation time.

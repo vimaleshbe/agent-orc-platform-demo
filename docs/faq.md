@@ -77,8 +77,8 @@ key. Running jobs keep the key they started with.
 ## Can I use multiple agents in one workflow?
 
 Yes. A graph can contain multiple `agentTask` nodes, each referencing a
-different agent or version. The demo focuses on single-agent patterns, but the
-engine is not limited to one.
+different agent or version. The demo runs five agents in one workflow: intake,
+three parallel specialists, and a response writer.
 
 ## Is there a hosted demo?
 

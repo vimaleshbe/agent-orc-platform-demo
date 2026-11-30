@@ -16,7 +16,8 @@ This is the documentation set for the public AgentOrch showcase.
 | [Durability and human tasks](durability-and-human-tasks.md) | Durable jobs, checkpoints, retries, and human-in-the-loop |
 | [Operations and security](operations-and-security.md) | Health, scaling, credentials, recovery, and hardening |
 | [Architecture](architecture.md) | Components, execution flow, state, and security posture |
-| [Demo scenarios](demo-scenarios.md) | The nine demo workflows and what each proves |
+| [Demo scenarios](demo-scenarios.md) | The five-agent customer escalation workflow and its two runs |
+| [Comparison](comparison.md) | AgentOrch vs LangGraph + LangSmith, n8n, Temporal, CrewAI/AutoGen, and Dify/Flowise |
 | [FAQ](faq.md) | Source access, providers, secrets, licensing, and contact |
 
 The [examples](../examples/README.md) folder contains the workflow, skill, agent,

@@ -5,163 +5,116 @@ Copyright (C) 2026 Vimalesh Jeyavelmani and the AgentOrch Authors
 
 # Console tour
 
-The AgentOrch Console is the operator surface for the engine. It covers the
-visual designer, workflow and version views, the versioned agent registry, LLM
-connections and models, live instances, variables, failures, the human task
-inbox, and the operations log.
+The AgentOrch Console is the operator surface for the engine. This tour follows
+the **Customer Escalation Triage** demo: five agents, three scoped MCP tool
+sets, a synthesis step, and a human approval.
 
-The screenshots below were captured from the local demo stack after seeding the
-nine demo workflows.
+<p align="center">
+  <a href="../media/agentorch-console-tour.mp4">Watch the recording</a>
+</p>
+
+![AgentOrch Console tour](../media/agentorch-console-tour.gif)
 
 ## Dashboard
 
-![Dashboard with active instances and one open failure](../images/console-dashboard.png)
+![Dashboard with the multi-agent run](../images/console-dashboard.png)
 
-The dashboard answers three questions first: what is running, what is failing,
-and which workflows are producing those states. The top bar shows the running
-engine version.
+The dashboard shows running and finished instances and any open failures. The
+demo has one run waiting at human review and one completed run.
 
 ## Workflows
 
-![Workflow workspace with the workflow list and graph](../images/console-workflows.png)
+![Customer Escalation Triage graph and instances](../images/console-workflows.png)
 
 The workflow workspace keeps the list on the left and the selected graph on the
-right. Each workflow exposes its latest version, running instance count, open
-failures, and last start time. **Start instance** opens a dialog for the input
-variables.
-
-![Start instance dialog](../images/console-start-instance.png)
+right. The graph shows intake, the parallel fan-out to three specialists, the
+join, the response writer, and the human decision.
 
 ## Designer
 
-![Visual designer with a selected agent task](../images/console-designer.png)
+![Visual designer with the escalation graph](../images/console-designer.png)
 
-The designer edits the workflow as a graph: tasks, gateways, ends, edges, and
-node properties. Graphs can be imported and exported as JSON and deployed as a
-new immutable version.
+The designer edits the same graph visually: tasks, gateways, ends, edges, and
+node properties. Graphs are imported and exported as JSON and deployed as a new
+immutable version.
 
-![Designer with edge routing](../images/console-designer-edge.png)
+## Agentic → Agents
 
-Node positions and edge routes are stored in the browser so the layout survives
-reloads.
+![Five versioned agents](../images/console-agents.png)
 
-## Agentic
+Every specialist is its own immutable agent definition. The list shows the
+latest version of each; the detail pane shows the model, skills, MCP tools,
+guardrails, prompt, and version history.
 
-The top bar has one **Agentic** destination with five tabs:
+## Agent wizard
 
-```text
-Agents   Skills   MCP Servers   Models   LLM Connections
-```
+![Billing agent with three scoped MCP tools open](../images/console-agent-editor.png)
 
-### Agents
+The **Tools** step selects skills from the skills registry and individual MCP
+tools from the server allowlist. The billing agent gets exactly three tools:
+customer lookup, recent orders, and refund policy.
 
-![Agent registry with version history](../images/console-agents.png)
+## Skills
 
-The agent registry stores immutable, versioned definitions. The left list shows
-the latest version of each agent; the detail pane shows the prompt, model,
-skills, MCP selections, guardrails, and version history.
+![Support triage skill](../images/console-skills.png)
 
-### Agent wizard
+Skills are reusable instruction blocks. The intake and response writer agents
+load `support-triage`; the specialists rely on their prompts and tools.
 
-![Agent wizard on the basics step](../images/console-agent-wizard-basics.png)
+## MCP servers
 
-Creating an agent or a new version uses a four-step flow: **Basics**, **Model**,
-**Tools**, and **Review**. **Next** validates the current step; **Back** keeps
-the draft.
+![MCP server with five tools](../images/console-mcp-servers.png)
 
-![Agent wizard on the model step](../images/console-agent-model.png)
+The example MCP server exposes five tools. Agents select individual tools from
+this list; a server is never granted wholesale.
 
-The model step selects an alias from the model registry. The engine supplies the
-endpoint from the model's connection at deploy time.
+## Models
 
-![Agent wizard on the tools step](../images/console-agent-editor.png)
+![OpenCode Chat model](../images/console-models.png)
 
-The tools step selects skills from the skills registry and individual MCP tools
-from the MCP registry. Tools are grouped by server; the server is inferred from
-the tool key.
+Models are aliases agents select. This model points at the local connection and
+records its tool and reasoning capabilities.
 
-![Agent wizard review step](../images/console-agent-review.png)
+## LLM connections
 
-The review step shows the guardrail policy names and a summary before the new
-agent version is created.
+![Local LiteLLM connection](../images/console-llm-connections.png)
 
-### Skills
-
-![Skills split view with instructions](../images/console-skills.png)
-
-Skills are reusable instruction blocks. They are selected by name in an agent
-definition and expanded into the prompt at deploy time.
-
-### MCP servers
-
-![MCP server with its tool allowlist](../images/console-mcp-servers.png)
-
-The MCP registry stores HTTP-streamable endpoints and an optional tool
-allowlist. Agents select individual tools from that allowlist.
-
-### Models
-
-![Model registry with the default chat model](../images/console-models.png)
-
-Models are the aliases agents select. Each model points at a connection and
-records the upstream model ID, context window, and tool/reasoning capabilities.
-
-### LLM connections
-
-![LLM connection with a configured API key](../images/console-llm-connections.png)
-
-Connections record the provider, base URL, and API key. The key is injected into
-the job payload when an agent job is created; it is not written into the
-workflow definition. Read APIs expose only whether a key is configured.
+The connection stores the provider, base URL, and API key. The key is sent to
+the worker only in the agent job payload; it is not written into the workflow
+definition. Read APIs expose only whether a key is configured.
 
 ## Human tasks
 
-![Human task inbox with an agent draft under review](../images/console-human-tasks.png)
+![Review escalation reply with specialist findings](../images/console-human-tasks.png)
 
-The inbox is the queue for approvals, reviews, and escalations. A task can come
-from a workflow `humanTask` node or from an agent's `request_human_review` tool.
-The detail pane shows assignee, candidates, priority, form key, variables, and
-the completion form.
+The human task includes the request, customer ID, intake note, billing,
+technical, and policy findings, and the drafted reply. The reviewer can claim,
+approve, or reject.
+
+![The drafted reply in the human task](../images/console-human-review-draft.png)
+
+The draft is generated from all specialist outputs, not just the original
+request.
 
 ## Instance detail
 
-![Instance detail with variables and element history](../images/console-instance.png)
+![Completed multi-agent instance](../images/console-instance.png)
 
-Every instance page shows its state, workflow version, variables, element
-history, active jobs, failures, and event timeline. Agent outputs include the
-audited conversation, tool calls, usage, model, and finish reason.
-
-## Failures
-
-![Failure queue with a declined payment](../images/console-failures.png)
-
-Failures are first-class operational objects. An operator can inspect the
-error, the failing element, and the job, then resolve or terminate the failure
-with a reason.
+The instance page shows the graph, element history, variables, agent outputs,
+and the operations log. Every agent session and tool call is persisted.
 
 ## Operations log
 
-![Operations log for a failed instance](../images/console-operations-log.png)
+![Instance event log](../images/console-operations-log.png)
 
-The operations log is an append-only view of instance events. It is the fastest
-way to answer “what happened, in what order?” during an incident.
-
-## Gateway patterns
-
-| Parallel split | Inclusive routing |
-| --- | --- |
-| ![Parallel enrichment](../images/console-parallel.png) | ![Inclusive routing](../images/console-inclusive.png) |
-
-Parallel gateways split work and wait for a durable join. Inclusive gateways
-activate every branch whose condition matches, then continue when the activated
-branches complete.
+The operations log is the append-only event timeline for the instance. It is the
+fastest way to answer “what happened, in what order?”
 
 ## What to look for
 
-- Start an instance from **Workflows** and follow it through **Instance detail**.
-- Open **Human Tasks** while an agent draft is waiting for review.
-- Open **Failures** after the declined-payment demo and resolve it.
-- Switch between agent versions in **Agentic → Agents** to see the immutable
-  history.
-- Open **Agentic → Models** and **LLM Connections** to see how infrastructure is
-  separated from agent definitions.
+- Open **Agentic → Agents** and compare the five definitions.
+- Open **Billing Analyst → Tools** to see the three selected MCP tools.
+- Open **Human Tasks** and read the specialist findings and draft.
+- Open the completed instance and inspect the variables and event log.
+- Open **Models** and **LLM Connections** to see what stays out of the workflow
+  JSON.
