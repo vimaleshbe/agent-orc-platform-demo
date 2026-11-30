@@ -13,6 +13,7 @@ Copyright (C) 2026 Vimalesh Jeyavelmani and the AgentOrch Authors
 tasks, LLM agents, MCP tools, gateways, and human approvals in one durable engine.
 
 [Console tour](docs/console-tour.md) · [Agentic assets](docs/agentic-assets.md) ·
+[Workflow reference](docs/workflow-reference.md) · [API](docs/api.md) ·
 [Architecture](docs/architecture.md) · [Demo scenarios](docs/demo-scenarios.md) ·
 [Request a demo](mailto:vimaleshbe@gmail.com)
 
@@ -176,15 +177,22 @@ look for in the Console.
 | --- | --- |
 | [Console tour](docs/console-tour.md) | Every major Console screen, with screenshots |
 | [Agentic assets](docs/agentic-assets.md) | Agents, skills, MCP tools, models, connections, and pinning |
+| [Workflow reference](docs/workflow-reference.md) | The JSON DAG, node types, mappings, expressions, and limits |
+| [API reference](docs/api.md) | REST endpoints, gRPC services, and job lifecycle |
 | [Durability and human tasks](docs/durability-and-human-tasks.md) | Checkpoints, retries, durable waits, and agent HITL |
+| [Operations and security](docs/operations-and-security.md) | Health, scaling, credentials, recovery, and hardening |
 | [Architecture](docs/architecture.md) | Components, execution flow, and operational model |
 | [Demo scenarios](docs/demo-scenarios.md) | The nine demo workflows and what each proves |
+| [Examples](examples/README.md) | Workflow, skill, agent, model, and connection JSON |
+| [FAQ](docs/faq.md) | Source access, providers, secrets, licensing, and contact |
 
 ## About this repository
 
-This repository is intentionally **documentation and images only**. It is the
-public-facing view of AgentOrch: a place to understand the product, review the
-Console experience, and decide whether to go deeper.
+This repository is intentionally **documentation, images, and example JSON only**.
+It is the public-facing view of AgentOrch: a place to understand the product,
+review the Console experience, and decide whether to go deeper. The
+[`examples/`](examples/README.md) folder contains the workflow and registry
+payloads used by the demo; it does not contain platform source.
 
 The platform source, deployment configuration, and example applications are not
 published here.

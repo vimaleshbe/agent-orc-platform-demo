@@ -1,0 +1,29 @@
+{
+  "id": "approval-wait",
+  "name": "Manager Approval",
+  "description": "Waits for a manager-approval worker before completing. Useful for long-running human steps.",
+  "nodes": [
+    { "id": "start", "type": "start", "name": "Request submitted" },
+    {
+      "id": "prepare",
+      "type": "serviceTask",
+      "name": "Prepare request",
+      "jobType": "jw1",
+      "retries": 3,
+      "timeout": "PT2M"
+    },
+    {
+      "id": "approve",
+      "type": "serviceTask",
+      "name": "Await manager approval",
+      "jobType": "manager-approval",
+      "timeout": "PT24H"
+    },
+    { "id": "end", "type": "end", "name": "Approved" }
+  ],
+  "edges": [
+    { "from": "start", "to": "prepare" },
+    { "from": "prepare", "to": "approve" },
+    { "from": "approve", "to": "end" }
+  ]
+}

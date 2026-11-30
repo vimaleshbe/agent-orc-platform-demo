@@ -1,0 +1,37 @@
+{
+  "id": "mcp-agent",
+  "name": "MCP Agent Tool",
+  "description": "Agent calls the example MCP add tool.",
+  "nodes": [
+    { "id": "start", "type": "start", "name": "Start" },
+    {
+      "id": "agent",
+      "type": "agentTask",
+      "name": "MCP add",
+      "jobType": "agent-task",
+      "retries": 1,
+      "timeout": "PT2M",
+      "input": {
+        "system_prompt": "You are an arithmetic assistant. Use the available tools when needed.",
+        "user_prompt": "Add 2 and 3. Reply with exactly the number.",
+        "skills": [],
+        "reasoning_effort": "low",
+        "mcp": [
+          {
+            "server": "example",
+            "tools": ["add"],
+            "headers": { "X-AgentOrch-Test": "from-workflow" }
+          }
+        ],
+        "llm_api": "http://litellm:4000/v1",
+        "llm_api_key": "sk-changeme",
+        "model_name": "opencode-chat"
+      }
+    },
+    { "id": "end", "type": "end", "name": "End" }
+  ],
+  "edges": [
+    { "from": "start", "to": "agent" },
+    { "from": "agent", "to": "end" }
+  ]
+}

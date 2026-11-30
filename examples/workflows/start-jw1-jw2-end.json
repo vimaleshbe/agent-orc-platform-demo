@@ -1,0 +1,30 @@
+{
+  "id": "start-jw1-jw2-end",
+  "name": "Start to JW1 to JW2",
+  "description": "Minimal end-to-end workflow: start, two job workers, end.",
+  "nodes": [
+    { "id": "start", "type": "start", "name": "Start" },
+    {
+      "id": "jw1",
+      "type": "serviceTask",
+      "name": "Job Worker 1",
+      "jobType": "jw1",
+      "retries": 3,
+      "timeout": "PT2M"
+    },
+    {
+      "id": "jw2",
+      "type": "serviceTask",
+      "name": "Job Worker 2",
+      "jobType": "jw2",
+      "retries": 3,
+      "timeout": "PT2M"
+    },
+    { "id": "end", "type": "end", "name": "End" }
+  ],
+  "edges": [
+    { "from": "start", "to": "jw1" },
+    { "from": "jw1", "to": "jw2" },
+    { "from": "jw2", "to": "end" }
+  ]
+}

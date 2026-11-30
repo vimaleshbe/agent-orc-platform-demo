@@ -1,0 +1,48 @@
+{
+  "id": "agent-review",
+  "name": "Agent Draft Review",
+  "description": "An agent drafts a response; a human reviews and approves it before the workflow routes the outcome.",
+  "nodes": [
+    { "id": "start", "type": "start", "name": "Request received" },
+    {
+      "id": "draft",
+      "type": "agentTask",
+      "name": "Draft response",
+      "jobType": "agent-task",
+      "agent": "support-drafter",
+      "retries": 2,
+      "timeout": "PT2M",
+      "input": {
+        "user_prompt": "=vars.request"
+      }
+    },
+    {
+      "id": "review",
+      "type": "humanTask",
+      "name": "Review agent draft",
+      "description": "Review the agent draft, edit the outcome, and approve or reject it.",
+      "candidateGroups": ["reviewers"],
+      "priority": 60,
+      "formKey": "agent-review",
+      "input": {
+        "request": "=vars.request",
+        "draft": "=vars.draft_output"
+      }
+    },
+    { "id": "decision", "type": "exclusiveGateway", "name": "Approved?" },
+    { "id": "approved", "type": "end", "name": "Approved" },
+    { "id": "rejected", "type": "end", "name": "Rejected" }
+  ],
+  "edges": [
+    { "from": "start", "to": "draft" },
+    { "from": "draft", "to": "review" },
+    { "from": "review", "to": "decision" },
+    {
+      "from": "decision",
+      "to": "approved",
+      "name": "Approve",
+      "when": "=vars.approved == true"
+    },
+    { "from": "decision", "to": "rejected", "name": "Reject", "default": true }
+  ]
+}

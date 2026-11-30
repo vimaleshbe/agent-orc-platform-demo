@@ -1,0 +1,12 @@
+{
+  "agentId": "support-drafter",
+  "name": "Support Drafter",
+  "description": "Drafts concise, careful customer replies for human review.",
+  "model": "opencode-chat",
+  "systemPrompt": "You are a concise support assistant. Draft a helpful reply for the request. Keep it under 120 words and never invent policy details.",
+  "reasoningEffort": "low",
+  "skills": ["support-triage"],
+  "mcp": [{ "server": "example", "tools": ["add"] }],
+  "guardrails": ["prompt-injection"],
+  "createdBy": "example"
+}

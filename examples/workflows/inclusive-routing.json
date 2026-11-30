@@ -1,0 +1,45 @@
+{
+  "id": "inclusive-routing",
+  "name": "Inclusive Routing",
+  "description": "Run every matching notification branch, join only the branches that ran, and fall back to an audit step.",
+  "nodes": [
+    { "id": "start", "type": "start", "name": "Notification requested" },
+    { "id": "fork", "type": "inclusiveGateway", "name": "Which channels?" },
+    {
+      "id": "email",
+      "type": "serviceTask",
+      "name": "Send email",
+      "jobType": "jw1",
+      "retries": 2,
+      "timeout": "PT1M"
+    },
+    {
+      "id": "sms",
+      "type": "serviceTask",
+      "name": "Send SMS",
+      "jobType": "jw2",
+      "retries": 2,
+      "timeout": "PT1M"
+    },
+    {
+      "id": "audit",
+      "type": "serviceTask",
+      "name": "Record audit entry",
+      "jobType": "jw1",
+      "retries": 2,
+      "timeout": "PT1M"
+    },
+    { "id": "join", "type": "inclusiveGateway", "name": "Join selected" },
+    { "id": "end", "type": "end", "name": "Sent" }
+  ],
+  "edges": [
+    { "from": "start", "to": "fork" },
+    { "from": "fork", "to": "email", "name": "Email", "when": "=vars.email == true" },
+    { "from": "fork", "to": "sms", "name": "SMS", "when": "=vars.sms == true" },
+    { "from": "fork", "to": "audit", "name": "No channel", "default": true },
+    { "from": "email", "to": "join" },
+    { "from": "sms", "to": "join" },
+    { "from": "audit", "to": "join" },
+    { "from": "join", "to": "end" }
+  ]
+}
