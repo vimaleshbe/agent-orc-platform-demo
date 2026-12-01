@@ -56,6 +56,11 @@ flowchart LR
 7. Approval routes to **Reply approved**; rejection routes to an escalation
    end state.
 
+During execution, the instance graph shows a green **Running** token above each
+specialist at the same time. The token turns amber at the human task and red if
+the element fails. See the
+[Console tour](console-tour.md#live-execution-tokens).
+
 ## Two seeded runs
 
 | Run | State | What it shows |

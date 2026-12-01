@@ -119,6 +119,22 @@ and the drafted reply before approving or rejecting.
 
 ![Human review draft](images/console-human-review-draft.png)
 
+### Live execution tokens
+
+![Three parallel agents running with green tokens](images/console-instance-running.png)
+
+The instance graph shows execution directly above each task:
+
+- **green Running** — the task is executing right now
+- **amber Waiting for human** — a durable human task is open
+- **gray Completed** — the task is finished, not live
+- **red Incident** — the task failed
+
+The three specialists show green tokens at the same time because the parallel
+gateway activates all three jobs together.
+
+![Failed task with a red Incident token](images/console-instance-incident.png)
+
 ### Auditable execution
 
 ![Completed multi-agent instance with variables and history](images/console-instance.png)

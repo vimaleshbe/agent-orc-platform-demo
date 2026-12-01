@@ -103,6 +103,33 @@ request.
 The instance page shows the graph, element history, variables, agent outputs,
 and the operations log. Every agent session and tool call is persisted.
 
+## Live execution tokens
+
+The instance graph puts a token above every task that needs attention:
+
+| Token | Meaning |
+| --- | --- |
+| **Green Running** | The task is executing right now |
+| **Amber Waiting for human** | A durable human task is open |
+| **Gray Completed** | The task is finished; it is not live |
+| **Red Incident** | The task failed |
+
+![Three parallel specialists running at the same time](../images/console-instance-running.png)
+
+The three specialists show green tokens simultaneously because the parallel
+gateway activates all three jobs. This is the fastest way to see which component
+is live.
+
+![Waiting for human review](../images/console-instance-waiting.png)
+
+When the workflow reaches the human task, the token changes to amber. The
+instance is still active, but no worker is running.
+
+![Failed task with a red Incident token](../images/console-instance-incident.png)
+
+A failed task gets a red Incident token and a red node outline. Green is reserved
+for live execution.
+
 ## Operations log
 
 ![Instance event log](../images/console-operations-log.png)
