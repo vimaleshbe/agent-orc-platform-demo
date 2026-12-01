@@ -39,7 +39,8 @@ Unknown root fields are rejected.
 Nodes may carry optional `x` and `y` numbers for their canvas position. They are
 diagram metadata: the engine ignores them at execution time, and the Console
 falls back to automatic layout when they are absent. The designer writes them
-when a workflow is exported or deployed.
+when a workflow is exported or deployed. Edges can persist their handles and one
+orthogonal bend through `sourceHandle`, `targetHandle`, and `routing`.
 
 ## Service and agent task fields
 
@@ -106,6 +107,9 @@ An agent-backed node writes three variables:
 | `name` | no | Display label |
 | `when` | no | CEL condition on non-default gateway branches |
 | `default` | no | Exactly one default on an exclusive gateway |
+| `sourceHandle` | no | Diagram handle: `handle-left`, `handle-right`, `handle-top`, or `handle-bottom` |
+| `targetHandle` | no | Diagram handle for the target side |
+| `routing` | no | One orthogonal bend: `{ "axis": "x" \\| "y", "value": number }` |
 
 Graph rules:
 

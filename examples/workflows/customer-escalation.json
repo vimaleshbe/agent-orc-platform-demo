@@ -143,57 +143,135 @@
   "edges": [
     {
       "from": "start",
-      "to": "intake"
+      "to": "intake",
+      "sourceHandle": "handle-right",
+      "targetHandle": "handle-left",
+      "routing": {
+        "axis": "y",
+        "value": 160
+      }
     },
     {
       "from": "intake",
-      "to": "fork"
+      "to": "fork",
+      "sourceHandle": "handle-right",
+      "targetHandle": "handle-left",
+      "routing": {
+        "axis": "y",
+        "value": 160
+      }
     },
     {
       "from": "fork",
-      "to": "billing"
+      "to": "billing",
+      "sourceHandle": "handle-right",
+      "targetHandle": "handle-left",
+      "routing": {
+        "axis": "y",
+        "value": 80
+      }
     },
     {
       "from": "fork",
-      "to": "technical"
+      "to": "technical",
+      "sourceHandle": "handle-right",
+      "targetHandle": "handle-left",
+      "routing": {
+        "axis": "y",
+        "value": 160
+      }
     },
     {
       "from": "fork",
-      "to": "policy"
+      "to": "policy",
+      "sourceHandle": "handle-right",
+      "targetHandle": "handle-left",
+      "routing": {
+        "axis": "y",
+        "value": 240
+      }
     },
     {
       "from": "billing",
-      "to": "join"
+      "to": "join",
+      "sourceHandle": "handle-right",
+      "targetHandle": "handle-left",
+      "routing": {
+        "axis": "y",
+        "value": 160
+      }
     },
     {
       "from": "technical",
-      "to": "join"
+      "to": "join",
+      "sourceHandle": "handle-right",
+      "targetHandle": "handle-left",
+      "routing": {
+        "axis": "y",
+        "value": 160
+      }
     },
     {
       "from": "policy",
-      "to": "join"
+      "to": "join",
+      "sourceHandle": "handle-right",
+      "targetHandle": "handle-left",
+      "routing": {
+        "axis": "y",
+        "value": 160
+      }
     },
     {
       "from": "join",
-      "to": "draft"
+      "to": "draft",
+      "sourceHandle": "handle-right",
+      "targetHandle": "handle-left",
+      "routing": {
+        "axis": "y",
+        "value": 160
+      }
     },
     {
       "from": "draft",
-      "to": "review"
+      "to": "review",
+      "sourceHandle": "handle-right",
+      "targetHandle": "handle-left",
+      "routing": {
+        "axis": "y",
+        "value": 160
+      }
     },
     {
       "from": "review",
-      "to": "decision"
+      "to": "decision",
+      "sourceHandle": "handle-right",
+      "targetHandle": "handle-left",
+      "routing": {
+        "axis": "y",
+        "value": 160
+      }
     },
     {
       "from": "decision",
       "to": "approved",
-      "when": "=vars.approved == true"
+      "when": "=vars.approved == true",
+      "sourceHandle": "handle-right",
+      "targetHandle": "handle-left",
+      "routing": {
+        "axis": "y",
+        "value": 100
+      }
     },
     {
       "from": "decision",
       "to": "rejected",
-      "default": true
+      "default": true,
+      "sourceHandle": "handle-right",
+      "targetHandle": "handle-left",
+      "routing": {
+        "axis": "y",
+        "value": 220
+      }
     }
   ]
 }
