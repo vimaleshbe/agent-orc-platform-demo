@@ -1,0 +1,734 @@
+{
+  "id": "unsecured-loan-underwriting",
+  "name": "Unsecured Loan Underwriting",
+  "description": "Parallel credit, income, cash-flow, and fraud agents feed an underwriting agent, a policy check, a routing gateway, and credit-officer approval.",
+  "nodes": [
+    {
+      "id": "start",
+      "type": "start",
+      "name": "Application received",
+      "x": 40,
+      "y": 390
+    },
+    {
+      "id": "intake",
+      "type": "agentTask",
+      "name": "Intake and validate application",
+      "jobType": "agent-task",
+      "agent": "loan-intake",
+      "retries": 2,
+      "timeout": "PT4M",
+      "input": {
+        "user_prompt": "=vars.customer_id + \" | \" + vars.full_name + \" | PAN \" + vars.pan + \" | employer \" + vars.employer + \" | monthly income \" + string(vars.monthly_income) + \" | requested \" + string(vars.loan_amount) + \" for \" + string(vars.tenure_months) + \" months | existing EMI \" + string(vars.existing_emi) + \" | purpose \" + vars.purpose + \" | city \" + vars.city"
+      },
+      "x": 160,
+      "y": 377
+    },
+    {
+      "id": "prepare",
+      "type": "serviceTask",
+      "name": "Normalize application",
+      "jobType": "validate-loan-application",
+      "retries": 3,
+      "timeout": "PT2M",
+      "input": {
+        "customer_id": "=vars.customer_id",
+        "full_name": "=vars.full_name",
+        "pan": "=vars.pan",
+        "employer": "=vars.employer",
+        "monthly_income": "=vars.monthly_income",
+        "loan_amount": "=vars.loan_amount",
+        "tenure_months": "=vars.tenure_months",
+        "existing_emi": "=vars.existing_emi",
+        "purpose": "=vars.purpose",
+        "city": "=vars.city",
+        "intake_output": "=vars.intake_output"
+      },
+      "output": {
+        "application_id": "=result.applicationId",
+        "application_summary": "=result.summary",
+        "policy_flags": "=result.policyFlags"
+      },
+      "x": 400,
+      "y": 377
+    },
+    {
+      "id": "fork",
+      "type": "parallelGateway",
+      "name": "Run checks in parallel",
+      "x": 640,
+      "y": 390
+    },
+    {
+      "id": "credit_pull",
+      "type": "serviceTask",
+      "name": "Pull credit bureau report",
+      "jobType": "pull-credit-bureau",
+      "retries": 3,
+      "timeout": "PT2M",
+      "input": {
+        "application_id": "=vars.application_id",
+        "customer_id": "=vars.customer_id",
+        "pan": "=vars.pan"
+      },
+      "output": {
+        "credit_score": "=result.score",
+        "credit_grade": "=result.grade",
+        "delinquencies": "=result.delinquencies",
+        "credit_utilization": "=result.utilization",
+        "credit_summary": "=result.summary"
+      },
+      "x": 760,
+      "y": 182
+    },
+    {
+      "id": "credit",
+      "type": "agentTask",
+      "name": "Credit analysis",
+      "jobType": "agent-task",
+      "agent": "loan-credit-analyst",
+      "retries": 2,
+      "timeout": "PT4M",
+      "input": {
+        "user_prompt": "=vars.intake_output + \" | credit score \" + string(vars.credit_score) + \" | grade \" + vars.credit_grade + \" | delinquencies \" + string(vars.delinquencies) + \" | utilization \" + string(vars.credit_utilization) + \" | bureau summary: \" + vars.credit_summary"
+      },
+      "x": 1000,
+      "y": 182
+    },
+    {
+      "id": "income_pull",
+      "type": "serviceTask",
+      "name": "Verify income",
+      "jobType": "verify-income",
+      "retries": 3,
+      "timeout": "PT2M",
+      "input": {
+        "application_id": "=vars.application_id",
+        "customer_id": "=vars.customer_id",
+        "employer": "=vars.employer",
+        "monthly_income": "=vars.monthly_income"
+      },
+      "output": {
+        "verified_income": "=result.verifiedIncome",
+        "income_confidence": "=result.confidence",
+        "income_summary": "=result.summary"
+      },
+      "x": 760,
+      "y": 312
+    },
+    {
+      "id": "income",
+      "type": "agentTask",
+      "name": "Income and employment analysis",
+      "jobType": "agent-task",
+      "agent": "loan-income-analyst",
+      "retries": 2,
+      "timeout": "PT4M",
+      "input": {
+        "user_prompt": "=vars.intake_output + \" | verified income \" + string(vars.verified_income) + \" | confidence \" + string(vars.income_confidence) + \" | income summary: \" + vars.income_summary"
+      },
+      "x": 1000,
+      "y": 312
+    },
+    {
+      "id": "bank_pull",
+      "type": "serviceTask",
+      "name": "Analyze bank statements",
+      "jobType": "analyze-bank-statements",
+      "retries": 3,
+      "timeout": "PT2M",
+      "input": {
+        "application_id": "=vars.application_id",
+        "customer_id": "=vars.customer_id",
+        "monthly_income": "=vars.monthly_income",
+        "existing_emi": "=vars.existing_emi"
+      },
+      "output": {
+        "avg_balance": "=result.averageBalance",
+        "obligation_ratio": "=result.obligationRatio",
+        "salary_regularity": "=result.salaryRegularity",
+        "cashflow_summary": "=result.summary"
+      },
+      "x": 760,
+      "y": 442
+    },
+    {
+      "id": "cashflow",
+      "type": "agentTask",
+      "name": "Cash-flow analysis",
+      "jobType": "agent-task",
+      "agent": "loan-cashflow-analyst",
+      "retries": 2,
+      "timeout": "PT4M",
+      "input": {
+        "user_prompt": "=vars.intake_output + \" | average balance \" + string(vars.avg_balance) + \" | obligation ratio \" + string(vars.obligation_ratio) + \" | salary regularity \" + string(vars.salary_regularity) + \" | cash-flow summary: \" + vars.cashflow_summary"
+      },
+      "x": 1000,
+      "y": 442
+    },
+    {
+      "id": "fraud_pull",
+      "type": "serviceTask",
+      "name": "Screen fraud signals",
+      "jobType": "screen-fraud",
+      "retries": 3,
+      "timeout": "PT2M",
+      "input": {
+        "application_id": "=vars.application_id",
+        "customer_id": "=vars.customer_id",
+        "pan": "=vars.pan",
+        "employer": "=vars.employer"
+      },
+      "output": {
+        "fraud_score": "=result.fraudScore",
+        "identity_match": "=result.identityMatch",
+        "watchlist_hit": "=result.watchlistHit",
+        "fraud_summary": "=result.summary"
+      },
+      "x": 760,
+      "y": 572
+    },
+    {
+      "id": "fraud",
+      "type": "agentTask",
+      "name": "Fraud and identity analysis",
+      "jobType": "agent-task",
+      "agent": "loan-fraud-analyst",
+      "retries": 2,
+      "timeout": "PT4M",
+      "input": {
+        "user_prompt": "=vars.intake_output + \" | fraud score \" + string(vars.fraud_score) + \" | identity match \" + string(vars.identity_match) + \" | watchlist hit \" + string(vars.watchlist_hit) + \" | fraud summary: \" + vars.fraud_summary"
+      },
+      "x": 1000,
+      "y": 572
+    },
+    {
+      "id": "join",
+      "type": "parallelGateway",
+      "name": "Join all checks",
+      "x": 1240,
+      "y": 390
+    },
+    {
+      "id": "underwriting",
+      "type": "agentTask",
+      "name": "Underwriting memo",
+      "jobType": "agent-task",
+      "agent": "loan-underwriter",
+      "retries": 2,
+      "timeout": "PT5M",
+      "input": {
+        "user_prompt": "=vars.intake_output + \"\\n\\nCREDIT: \" + vars.credit_output + \"\\nCredit score \" + string(vars.credit_score) + \", grade \" + vars.credit_grade + \", delinquencies \" + string(vars.delinquencies) + \", utilization \" + string(vars.credit_utilization) + \"\\n\\nINCOME: \" + vars.income_output + \"\\nVerified income \" + string(vars.verified_income) + \", confidence \" + string(vars.income_confidence) + \"\\n\\nCASH FLOW: \" + vars.cashflow_output + \"\\nObligation ratio \" + string(vars.obligation_ratio) + \", average balance \" + string(vars.avg_balance) + \"\\n\\nFRAUD: \" + vars.fraud_output + \"\\nFraud score \" + string(vars.fraud_score) + \", identity match \" + string(vars.identity_match) + \", watchlist hit \" + string(vars.watchlist_hit) + \"\\n\\nREQUEST: \" + string(vars.loan_amount) + \" for \" + string(vars.tenure_months) + \" months. Existing EMI \" + string(vars.existing_emi) + \".\""
+      },
+      "x": 1360,
+      "y": 377
+    },
+    {
+      "id": "policy_check",
+      "type": "serviceTask",
+      "name": "Apply credit policy",
+      "jobType": "assess-loan-decision",
+      "retries": 2,
+      "timeout": "PT2M",
+      "input": {
+        "credit_score": "=vars.credit_score",
+        "credit_grade": "=vars.credit_grade",
+        "delinquencies": "=vars.delinquencies",
+        "credit_utilization": "=vars.credit_utilization",
+        "verified_income": "=vars.verified_income",
+        "income_confidence": "=vars.income_confidence",
+        "avg_balance": "=vars.avg_balance",
+        "obligation_ratio": "=vars.obligation_ratio",
+        "salary_regularity": "=vars.salary_regularity",
+        "fraud_score": "=vars.fraud_score",
+        "identity_match": "=vars.identity_match",
+        "watchlist_hit": "=vars.watchlist_hit",
+        "loan_amount": "=vars.loan_amount",
+        "tenure_months": "=vars.tenure_months",
+        "existing_emi": "=vars.existing_emi",
+        "underwriting_output": "=vars.underwriting_output"
+      },
+      "output": {
+        "recommendation": "=result.recommendation",
+        "risk_grade": "=result.riskGrade",
+        "max_eligible_amount": "=result.maxEligibleAmount",
+        "suggested_rate": "=result.suggestedRate",
+        "suggested_tenure": "=result.suggestedTenure",
+        "decision_reasons": "=result.reasons",
+        "auto_approve": "=result.autoApprove"
+      },
+      "x": 1600,
+      "y": 377
+    },
+    {
+      "id": "decision",
+      "type": "exclusiveGateway",
+      "name": "Decision route",
+      "x": 1840,
+      "y": 390
+    },
+    {
+      "id": "auto_offer",
+      "type": "serviceTask",
+      "name": "Issue automatic offer",
+      "jobType": "issue-loan-offer",
+      "retries": 3,
+      "timeout": "PT2M",
+      "input": {
+        "application_id": "=vars.application_id",
+        "customer_id": "=vars.customer_id",
+        "approved_amount": "=vars.max_eligible_amount",
+        "approved_rate": "=vars.suggested_rate",
+        "approved_tenure": "=vars.suggested_tenure",
+        "decision_source": "auto",
+        "decision_reasons": "=vars.decision_reasons"
+      },
+      "output": {
+        "offer_id": "=result.offerId",
+        "offer_status": "=result.status",
+        "emi_amount": "=result.emi",
+        "offer_summary": "=result.summary"
+      },
+      "x": 1980,
+      "y": 120
+    },
+    {
+      "id": "officer_review",
+      "type": "humanTask",
+      "name": "Credit officer review",
+      "description": "Review the four specialist reports, the underwriting memo, and the policy recommendation. Approve, counter-offer, or decline.",
+      "candidateGroups": [
+        "credit-officers"
+      ],
+      "priority": 90,
+      "formKey": "unsecured-loan-underwriting",
+      "input": {
+        "application_id": "=vars.application_id",
+        "customer_id": "=vars.customer_id",
+        "requested_amount": "=vars.loan_amount",
+        "requested_tenure": "=vars.tenure_months",
+        "application_summary": "=vars.application_summary",
+        "intake_agent_details": "=vars.intake_agent_details",
+        "intake_agent_session": "=vars.intake_agent_session",
+        "intake_output": "=vars.intake_output",
+        "credit_output": "=vars.credit_output",
+        "income_output": "=vars.income_output",
+        "cashflow_output": "=vars.cashflow_output",
+        "fraud_output": "=vars.fraud_output",
+        "underwriting_output": "=vars.underwriting_output",
+        "recommendation": "=vars.recommendation",
+        "risk_grade": "=vars.risk_grade",
+        "max_eligible_amount": "=vars.max_eligible_amount",
+        "suggested_rate": "=vars.suggested_rate",
+        "suggested_tenure": "=vars.suggested_tenure",
+        "decision_reasons": "=vars.decision_reasons"
+      },
+      "x": 1980,
+      "y": 377
+    },
+    {
+      "id": "officer_decision",
+      "type": "exclusiveGateway",
+      "name": "Officer decision",
+      "x": 2220,
+      "y": 390
+    },
+    {
+      "id": "final_offer",
+      "type": "serviceTask",
+      "name": "Issue approved offer",
+      "jobType": "issue-loan-offer",
+      "retries": 3,
+      "timeout": "PT2M",
+      "input": {
+        "application_id": "=vars.application_id",
+        "customer_id": "=vars.customer_id",
+        "approved_amount": "=vars.approved_amount",
+        "approved_rate": "=vars.approved_rate",
+        "approved_tenure": "=vars.approved_tenure",
+        "decision_source": "officer",
+        "decision_reasons": "=vars.officer_note"
+      },
+      "output": {
+        "offer_id": "=result.offerId",
+        "offer_status": "=result.status",
+        "emi_amount": "=result.emi",
+        "offer_summary": "=result.summary"
+      },
+      "x": 2380,
+      "y": 287
+    },
+    {
+      "id": "counter_offer",
+      "type": "serviceTask",
+      "name": "Issue counter-offer",
+      "jobType": "issue-loan-offer",
+      "retries": 3,
+      "timeout": "PT2M",
+      "input": {
+        "application_id": "=vars.application_id",
+        "customer_id": "=vars.customer_id",
+        "approved_amount": "=vars.approved_amount",
+        "approved_rate": "=vars.approved_rate",
+        "approved_tenure": "=vars.approved_tenure",
+        "decision_source": "counter",
+        "decision_reasons": "=vars.officer_note"
+      },
+      "output": {
+        "offer_id": "=result.offerId",
+        "offer_status": "=result.status",
+        "emi_amount": "=result.emi",
+        "offer_summary": "=result.summary"
+      },
+      "x": 2380,
+      "y": 417
+    },
+    {
+      "id": "approved",
+      "type": "end",
+      "name": "Offer issued (auto)",
+      "x": 2180,
+      "y": 133
+    },
+    {
+      "id": "declined",
+      "type": "end",
+      "name": "Declined after review",
+      "x": 2380,
+      "y": 560
+    },
+    {
+      "id": "approved_officer",
+      "type": "end",
+      "name": "Offer issued (approved)",
+      "x": 2620,
+      "y": 300
+    },
+    {
+      "id": "approved_counter",
+      "type": "end",
+      "name": "Offer issued (counter)",
+      "x": 2620,
+      "y": 430
+    },
+    {
+      "id": "declined_policy",
+      "type": "end",
+      "name": "Declined by policy",
+      "x": 1980,
+      "y": 650
+    }
+  ],
+  "edges": [
+    {
+      "from": "start",
+      "to": "intake",
+      "sourceHandle": "handle-right",
+      "targetHandle": "handle-left"
+    },
+    {
+      "from": "intake",
+      "to": "prepare",
+      "sourceHandle": "handle-right",
+      "targetHandle": "handle-left"
+    },
+    {
+      "from": "prepare",
+      "to": "fork",
+      "sourceHandle": "handle-right",
+      "targetHandle": "handle-left"
+    },
+    {
+      "from": "fork",
+      "to": "credit_pull",
+      "sourceHandle": "handle-right",
+      "targetHandle": "handle-left",
+      "waypoints": [
+        {
+          "x": 715,
+          "y": 415
+        },
+        {
+          "x": 715,
+          "y": 220
+        }
+      ]
+    },
+    {
+      "from": "credit_pull",
+      "to": "credit",
+      "sourceHandle": "handle-right",
+      "targetHandle": "handle-left"
+    },
+    {
+      "from": "credit",
+      "to": "join",
+      "sourceHandle": "handle-right",
+      "targetHandle": "handle-left",
+      "waypoints": [
+        {
+          "x": 1215,
+          "y": 220
+        },
+        {
+          "x": 1215,
+          "y": 415
+        }
+      ]
+    },
+    {
+      "from": "fork",
+      "to": "income_pull",
+      "sourceHandle": "handle-right",
+      "targetHandle": "handle-left",
+      "waypoints": [
+        {
+          "x": 715,
+          "y": 415
+        },
+        {
+          "x": 715,
+          "y": 350
+        }
+      ]
+    },
+    {
+      "from": "income_pull",
+      "to": "income",
+      "sourceHandle": "handle-right",
+      "targetHandle": "handle-left"
+    },
+    {
+      "from": "income",
+      "to": "join",
+      "sourceHandle": "handle-right",
+      "targetHandle": "handle-left",
+      "waypoints": [
+        {
+          "x": 1215,
+          "y": 350
+        },
+        {
+          "x": 1215,
+          "y": 415
+        }
+      ]
+    },
+    {
+      "from": "fork",
+      "to": "bank_pull",
+      "sourceHandle": "handle-right",
+      "targetHandle": "handle-left",
+      "waypoints": [
+        {
+          "x": 715,
+          "y": 415
+        },
+        {
+          "x": 715,
+          "y": 480
+        }
+      ]
+    },
+    {
+      "from": "bank_pull",
+      "to": "cashflow",
+      "sourceHandle": "handle-right",
+      "targetHandle": "handle-left"
+    },
+    {
+      "from": "cashflow",
+      "to": "join",
+      "sourceHandle": "handle-right",
+      "targetHandle": "handle-left",
+      "waypoints": [
+        {
+          "x": 1215,
+          "y": 480
+        },
+        {
+          "x": 1215,
+          "y": 415
+        }
+      ]
+    },
+    {
+      "from": "fork",
+      "to": "fraud_pull",
+      "sourceHandle": "handle-right",
+      "targetHandle": "handle-left",
+      "waypoints": [
+        {
+          "x": 715,
+          "y": 415
+        },
+        {
+          "x": 715,
+          "y": 610
+        }
+      ]
+    },
+    {
+      "from": "fraud_pull",
+      "to": "fraud",
+      "sourceHandle": "handle-right",
+      "targetHandle": "handle-left"
+    },
+    {
+      "from": "fraud",
+      "to": "join",
+      "sourceHandle": "handle-right",
+      "targetHandle": "handle-left",
+      "waypoints": [
+        {
+          "x": 1215,
+          "y": 610
+        },
+        {
+          "x": 1215,
+          "y": 415
+        }
+      ]
+    },
+    {
+      "from": "join",
+      "to": "underwriting",
+      "sourceHandle": "handle-right",
+      "targetHandle": "handle-left"
+    },
+    {
+      "from": "underwriting",
+      "to": "policy_check",
+      "sourceHandle": "handle-right",
+      "targetHandle": "handle-left"
+    },
+    {
+      "from": "policy_check",
+      "to": "decision",
+      "sourceHandle": "handle-right",
+      "targetHandle": "handle-left"
+    },
+    {
+      "from": "decision",
+      "to": "auto_offer",
+      "name": "Auto approve",
+      "when": "=vars.recommendation == \"approve\"",
+      "sourceHandle": "handle-right",
+      "targetHandle": "handle-left",
+      "waypoints": [
+        {
+          "x": 1920,
+          "y": 415
+        },
+        {
+          "x": 1920,
+          "y": 158
+        }
+      ]
+    },
+    {
+      "from": "decision",
+      "to": "declined_policy",
+      "name": "Decline (policy)",
+      "when": "=vars.recommendation == \"decline\"",
+      "sourceHandle": "handle-right",
+      "targetHandle": "handle-left",
+      "waypoints": [
+        {
+          "x": 1920,
+          "y": 415
+        },
+        {
+          "x": 1920,
+          "y": 675
+        }
+      ]
+    },
+    {
+      "from": "decision",
+      "to": "officer_review",
+      "name": "Manual review",
+      "default": true,
+      "sourceHandle": "handle-right",
+      "targetHandle": "handle-left"
+    },
+    {
+      "from": "auto_offer",
+      "to": "approved",
+      "sourceHandle": "handle-right",
+      "targetHandle": "handle-left"
+    },
+    {
+      "from": "officer_review",
+      "to": "officer_decision",
+      "sourceHandle": "handle-right",
+      "targetHandle": "handle-left"
+    },
+    {
+      "from": "officer_decision",
+      "to": "final_offer",
+      "name": "Approve",
+      "when": "=vars.officer_decision == \"approve\"",
+      "sourceHandle": "handle-right",
+      "targetHandle": "handle-left",
+      "waypoints": [
+        {
+          "x": 2325,
+          "y": 415
+        },
+        {
+          "x": 2325,
+          "y": 325
+        }
+      ]
+    },
+    {
+      "from": "officer_decision",
+      "to": "counter_offer",
+      "name": "Counter offer",
+      "when": "=vars.officer_decision == \"counter\"",
+      "sourceHandle": "handle-right",
+      "targetHandle": "handle-left",
+      "waypoints": [
+        {
+          "x": 2325,
+          "y": 415
+        },
+        {
+          "x": 2325,
+          "y": 455
+        }
+      ]
+    },
+    {
+      "from": "officer_decision",
+      "to": "declined",
+      "name": "Decline (review)",
+      "default": true,
+      "sourceHandle": "handle-right",
+      "targetHandle": "handle-left",
+      "waypoints": [
+        {
+          "x": 2325,
+          "y": 415
+        },
+        {
+          "x": 2325,
+          "y": 585
+        }
+      ]
+    },
+    {
+      "from": "final_offer",
+      "to": "approved_officer",
+      "sourceHandle": "handle-right",
+      "targetHandle": "handle-left"
+    },
+    {
+      "from": "counter_offer",
+      "to": "approved_counter",
+      "sourceHandle": "handle-right",
+      "targetHandle": "handle-left"
+    }
+  ]
+}

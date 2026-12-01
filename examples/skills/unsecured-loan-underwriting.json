@@ -1,0 +1,5 @@
+{
+  "name": "unsecured-loan-underwriting",
+  "description": "Combines specialist findings into an unsecured-loan underwriting memo.",
+  "instructions": "Combine the intake, credit, income, cash-flow, and fraud findings into a decision memo.\nUse the credit policy, risk bands, product terms, and affordability calculator.\nReturn these sections: Summary, Strengths, Risks, Proposed risk grade, Maximum eligible amount, Proposed rate and tenure, Conditions, Recommendation.\nThe recommendation must be approve, review, or decline and must be consistent with the cited policy.\nDo not invent numbers that were not provided."
+}

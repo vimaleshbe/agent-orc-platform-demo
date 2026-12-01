@@ -5,156 +5,87 @@ Copyright (C) 2026 Vimalesh Jeyavelmani and the AgentOrch Authors
 
 # Agentic assets
 
-AgentOrch treats the parts of an agent as registry assets rather than fields
-copied into every workflow. This keeps agent versions stable, makes reuse
-explicit, and keeps provider infrastructure out of graph JSON.
-
-```text
-workflow node → agent → model → connection
-                    ├── skills
-                    └── MCP tools
-```
+The loan demo is assembled from versioned agents, reusable skills, a scoped MCP
+server, a model, and a connection.
 
 ## Agents
 
-An agent definition contains:
+Every agent is an immutable version with its own model, prompt, skills, MCP
+tools, and guardrails.
 
-| Field | Meaning |
-| --- | --- |
-| `agentId` | Stable identifier, for example `billing-analyst` |
-| `version` | Immutable integer assigned by the server |
-| `name`, `description` | Display metadata |
-| `model` | Alias selected from the model registry |
-| `systemPrompt` | Instructions for the model |
-| `reasoningEffort` | `none`, `minimal`, `low`, `medium`, `high`, `xhigh` |
-| `skills` | Skill names from the skills registry |
-| `mcp` | Individual MCP tools grouped by server |
-| `guardrails` | Policy names enforced by the model gateway |
-| `status`, `createdAt`, `createdBy` | Lifecycle metadata |
+| Agent | Responsibility | Skill | MCP tools |
+| --- | --- | --- | --- |
+| **Loan Intake** | Normalizes the application, flags missing or inconsistent data | `loan-intake` | `get_product_terms`, `get_required_documents` |
+| **Credit Analyst** | Interprets the bureau report against policy | `credit-bureau-analysis` | `get_credit_policy`, `get_risk_bands` |
+| **Income Analyst** | Verifies income and employment confidence | `income-verification` | `get_income_guidelines` |
+| **Cash-Flow Analyst** | Assesses statements, obligations, affordable EMI | `cashflow-analysis` | `get_affordability_rules` |
+| **Fraud Analyst** | Reviews identity, watchlist, velocity, mismatch | `fraud-screening` | `get_fraud_rules`, `check_watchlist` |
+| **Loan Underwriter** | Combines all findings into a decision memo | `unsecured-loan-underwriting` | `get_credit_policy`, `get_risk_bands`, `get_product_terms`, `calculate_affordability` |
 
-Definitions are immutable. Creating with an existing `agentId` adds the next
-version. A workflow can reference an agent by ID or pin a version explicitly.
+Definitions: [`examples/agents`](../examples/agents).
 
-## Deployment pinning
+### What each agent returns
 
-A workflow node can stay small:
+Every agent task writes three variables into the instance:
 
-```json
-{
-  "type": "agentTask",
-  "jobType": "agent-task",
-  "agent": "billing-analyst",
-  "input": {
-    "user_prompt": "=vars.request"
-  }
-}
-```
+- `<node>_agent_details` — the resolved prompt, model, skills, and tools;
+- `<node>_agent_session` — the conversation and tool trace;
+- `<node>_output` — the final text.
 
-At deploy time the engine:
-
-1. resolves the agent reference (latest or explicit version);
-2. writes `agentVersion` onto the node;
-3. fills missing input from the definition: prompt, model, reasoning, skills,
-   MCP selections, guardrails, agent ID, and version;
-4. resolves the model and its connection;
-5. stores the pinned graph and checksum.
-
-Node input wins, so a workflow can override a single field without forking the
-agent. Running instances stay on the definition they were deployed with.
+For example, `intake_output`, `credit_output`, `income_output`,
+`cashflow_output`, `fraud_output`, and `underwriting_output`.
 
 ## Skills
 
-Skills are reusable instruction blocks with a name, description, and
-instructions. Agents select them by name; the engine expands the names into full
-skill objects before the job is created.
+Skills are reusable instruction blocks. The engine embeds the current skill text
+in the agent job.
 
-![Skills registry](../images/console-skills.png)
-
-## MCP tools
-
-MCP servers are HTTP-streamable tool servers. Each server can expose an
-allowlist of tool names. Agent definitions select individual tools from that
-list, not the server as a whole.
-
-![MCP server registry](../images/console-mcp-servers.png)
-
-The worker connects one MCP client per selected server and restricts it to the
-selected tools. A retry replays completed tool calls from checkpoints instead of
-repeating them.
-
-## Models
-
-A model is the alias an agent selects. It records:
-
-- the alias sent to the model endpoint;
-- the connection that serves it;
-- the provider-side model ID;
-- an optional context window;
-- whether it supports tools and reasoning.
-
-![Model registry](../images/console-models.png)
-
-## Connections
-
-A connection is where models are served:
-
-- provider name;
-- base URL;
-- API key;
-- enabled flag;
-- description.
-
-![LLM connection](../images/console-llm-connections.png)
-
-The connection is deliberately provider-neutral. LiteLLM can act as the
-multi-provider gateway, or an OpenAI-compatible endpoint can be used directly.
-Direct provider-specific SDK adapters would be a worker-side addition.
-
-## How the key reaches the worker
-
-The key is stored with the connection, not in the workflow definition.
-
-At deploy time the engine writes the `llm_connection` name into the pinned node.
-At job creation it loads the current key and adds `llm_api_key` to the job
-payload. The worker receives:
-
-```text
-llm_api      = connection base URL
-llm_api_key  = current connection key
-model_name   = model alias
-```
-
-The worker has no provider-specific environment configuration. Rotating a key
-applies to new jobs without redeploying the workflow.
-
-## Direct agent tasks
-
-A node without an `agent` reference still supplies its own model and endpoint.
-The registry-backed form is recommended for new workflows because it keeps
-infrastructure out of the graph and gives every change a version.
-
-## Run variables
-
-Each agent task writes three groups, prefixed by its element ID:
-
-| Variable | Contents |
+| Skill | Used by |
 | --- | --- |
-| `<agent>_agent_details` | Resolved model, prompt, skills, MCP selection, guardrails, connection, agent ID/version |
-| `<agent>_agent_session` | Session, conversation, tool calls, usage, result, model, finish reason |
-| `<agent>_output` | Final assistant text |
+| `loan-intake` | Loan Intake |
+| `credit-bureau-analysis` | Credit Analyst |
+| `income-verification` | Income Analyst |
+| `cashflow-analysis` | Cash-Flow Analyst |
+| `fraud-screening` | Fraud Analyst |
+| `unsecured-loan-underwriting` | Loan Underwriter |
 
-Engine routing fields stay inside the element scope. They do not leak into the
-top-level instance variables, so a multi-agent run stays readable.
+Definitions: [`examples/skills`](../examples/skills).
 
-The Console truncates long values in the variable tables. Click the eye icon to
-open the full value; JSON is pretty-printed.
+## MCP server
 
-## Console
+The demo uses `unsecured-loan-mcp`, a streamable-HTTP policy server.
 
-All five asset types live under one **Agentic** top-level destination, so the
-relationships are visible in one place:
+| Tool | Purpose |
+| --- | --- |
+| `get_product_terms` | Amount, tenure, rate, fee, and auto-approval limits |
+| `get_required_documents` | Documents by employment type |
+| `get_credit_policy` | Score bands, utilization, hard-decline rules |
+| `get_risk_bands` | A–E grades and rate ranges |
+| `get_income_guidelines` | Income verification and FOIR guidance |
+| `get_affordability_rules` | FOIR cap, max EMI, residual income |
+| `get_fraud_rules` | Velocity, watchlist, identity, employer rules |
+| `check_watchlist` | Mock PAN watchlist lookup |
+| `calculate_affordability` | Max EMI and eligible principal |
 
-- which skills an agent uses;
-- which MCP tools an agent can call;
-- which model an agent selects;
-- which connection serves that model.
+The engine discovers these tools from the server; the Console shows them
+read-only. Registration: [`examples/registry/unsecured-loan-mcp.json`](../examples/registry/unsecured-loan-mcp.json).
+
+## Model and connection
+
+The workflow does not contain provider details. The engine resolves:
+
+- a **connection**: provider, base URL, and key;
+- a **model**: the name sent to the gateway.
+
+Example registrations:
+
+- [`examples/registry/litellm-local.json`](../examples/registry/litellm-local.json)
+- [`examples/registry/opencode-chat.json`](../examples/registry/opencode-chat.json)
+
+The key is configured at runtime and sent only in the agent job payload.
+
+## Versioning
+
+Creating a new agent version does not rewrite deployed workflows. A deployment
+pins the agent version it referenced. Change an agent, publish a new version,
+then deploy a new workflow version when you want instances to use it.

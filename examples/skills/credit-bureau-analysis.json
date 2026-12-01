@@ -1,0 +1,5 @@
+{
+  "name": "credit-bureau-analysis",
+  "description": "Interprets a credit bureau report against unsecured-loan credit policy.",
+  "instructions": "Interpret the credit report summary.\nCheck score, grade, delinquencies, days past due, utilization, recent enquiries, and write-offs against the credit policy and risk bands.\nState strengths, risks, and every policy breach.\nClassify the bureau result as clean, minor exception, material exception, or decline.\nDo not make the final loan decision."
+}

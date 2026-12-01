@@ -1,10 +1,5 @@
 {
   "name": "opencode-chat",
-  "displayName": "OpenCode Chat",
   "connection": "litellm-local",
-  "upstreamModel": "deepseek-v4.1-flash",
-  "supportsTools": true,
-  "supportsReasoning": true,
-  "description": "Default chat model routed through LiteLLM.",
-  "enabled": true
+  "description": "Default chat model used by the loan agents."
 }

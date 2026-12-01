@@ -1,0 +1,5 @@
+{
+  "name": "loan-intake",
+  "description": "Normalizes an unsecured loan application and flags missing or inconsistent information.",
+  "instructions": "Read the application and produce a compact intake note.\nRestate the requested amount, tenure, purpose, monthly income, existing EMI, employer, and city.\nCheck the product terms for allowed amount, tenure, and rate ranges.\nCheck the required-documents list for the employment type.\nList missing, stale, or inconsistent items.\nDo not score creditworthiness or recommend approval."
+}

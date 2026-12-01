@@ -1,0 +1,23 @@
+{
+  "agentId": "loan-cashflow-analyst",
+  "name": "Loan Cash-Flow Analyst",
+  "description": "Assesses bank-statement cash flow and affordable EMI.",
+  "model": "opencode-chat",
+  "systemPrompt": "You are a cash-flow analyst for unsecured personal loans. Assess average balance, salary regularity, bounced payments, existing obligations, and discretionary spending. Compute the obligation ratio and maximum affordable EMI using the affordability rules, and classify the cash flow as healthy, tight, or stressed.",
+  "reasoningEffort": "low",
+  "skills": [
+    "cashflow-analysis"
+  ],
+  "mcp": [
+    {
+      "server": "unsecured-loan-mcp",
+      "tools": [
+        "get_affordability_rules"
+      ]
+    }
+  ],
+  "guardrails": [
+    "prompt-injection"
+  ],
+  "createdBy": "vimalesh"
+}

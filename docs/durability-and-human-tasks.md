@@ -5,81 +5,67 @@ Copyright (C) 2026 Vimalesh Jeyavelmani and the AgentOrch Authors
 
 # Durability and human tasks
 
-Agentic workflows are long-running. Models are slow, tools fail, workers
-restart, and people take time to respond. AgentOrch keeps all of that state in
-PostgreSQL so an instance can survive process loss without losing its place.
+AgentOrch is built for work that must not disappear when a worker restarts or a
+person takes a day to decide.
 
-## Durable state
+## Durable execution
 
-- PostgreSQL is the source of truth for workflows, instances, elements, jobs,
-  failures, human tasks, agent steps, and events.
-- Redis provides low-latency dispatch wake-ups, not durable state.
-- Workers receive jobs over gRPC and send completion, failure, or checkpoint
-  commands back to the engine.
-- Job locks expire and are recovered, so a lost worker does not strand work.
+- PostgreSQL is the source of truth for instances, elements, jobs, failures,
+  human tasks, and event history.
+- Redis carries wake-up hints only; losing it does not lose work.
+- Jobs have a lock deadline. If a worker disappears, the job is reclaimed and
+  retried.
+- Every retry sees the same instance variables and the same pinned workflow
+  version.
+- Agent tool calls and sessions are checkpointed per job so a retry does not
+  repeat completed tool calls or model turns.
 
-## Retries
+## The loan example
 
-A failed service or agent job can be retried with backoff. The instance records
-each attempt, the error, and the resulting state. Failures that exhaust retries
-become operator-visible failures. An operator can resolve a failure to requeue
-the job, or terminate it with a reason. Every action is recorded in the
-operations log.
-
-## Agent tool-step checkpoints
-
-During an agent run, each tool call is checkpointed with a deterministic step
-key derived from the tool name, arguments, and occurrence count.
-
-On a retry:
-
-1. the worker recomputes the step key;
-2. if the checkpoint exists, the stored result is replayed;
-3. otherwise the tool executes and the result is stored.
-
-This prevents a retry from repeating a side effect such as a payment, a ticket
-update, or an external write. The model turn itself is not replayed from a
-checkpoint; the checkpoint boundary is the tool call. The human review tool is
-intentionally excluded because it creates a durable task.
+The four checks run as independent jobs. The join does not start underwriting
+until all four complete. If a worker dies during the credit check, the engine
+reclaims the job; the other branches keep their results.
 
 ## Human tasks
 
-A `humanTask` node creates a durable task and pauses the instance without holding
-a worker thread. The task appears in the inbox with:
+A `humanTask` node creates a durable task and pauses the graph. The task has:
 
-- workflow and instance links;
-- assignee, candidates, priority, due date, and follow-up date;
-- form key and variables;
-- source (workflow node or agent tool).
+- a candidate group, priority, due date, and form key;
+- input variables selected by the workflow;
+- assignment and completion actions;
+- a completion payload that merges into the instance.
 
-![Human task inbox](../images/console-human-tasks.png)
+The loan demo pauses at **Credit officer review** because the requested amount
+is above the auto-approval limit. The officer sees the four specialist outputs,
+the underwriting memo, the policy recommendation, the max eligible amount, and
+the suggested rate.
 
-Completing a task merges the submitted variables, applies the output mapping,
-and resumes the graph. The task remains in history with who completed it and
-when.
+Completion:
 
-## Agent human-in-the-loop
+```json
+{
+  "officer_decision": "approve",
+  "approved_amount": 300000,
+  "approved_rate": 14.5,
+  "approved_tenure": 24,
+  "officer_note": "Approved after review."
+}
+```
 
-An agent can call `request_human_review` before sending consequential output.
-The workflow creates a durable human task and pauses the agent run. When the
-person responds, the same conversation resumes with the decision as the next
-message.
+The officer gateway then routes to `issue-loan-offer`.
 
-This is deliberately shaped like a tool call:
+## Why this matters
 
-- the agent does not hold a thread while waiting;
-- the waiting state is durable;
-- the resumed run receives the human decision;
-- the conversation stays auditable.
+Most agent demos stop at a chat transcript. A durable workflow gives you:
 
-## What is and is not checkpointed
+- **recoverable work** after a crash or deploy;
+- **an auditable decision trail** with the evidence attached;
+- **a real pause** for people, not a prompt asking the model to wait;
+- **repeatable execution** with pinned versions and idempotent jobs.
 
-| Checkpointed | Not checkpointed |
-| --- | --- |
-| Completed tool calls and their results | Individual model turns |
-| Job state and retry counters | Provider-side session state |
-| Human task creation and completion | In-memory worker state |
-| Instance variables and element history | External system state |
+## Current limits
 
-The result is at-least-once execution with idempotent replay at the tool
-boundary, not a full deterministic replay of the model.
+- No task listeners or SLA escalation.
+- No built-in identity provider; candidate groups are labels, not authorization.
+- Human task forms are referenced by `formKey`; the Console shows the input and
+  a generic completion form.

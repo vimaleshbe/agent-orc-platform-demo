@@ -5,128 +5,98 @@ Copyright (C) 2026 Vimalesh Jeyavelmani and the AgentOrch Authors
 
 # Architecture
 
-AgentOrch is a single control plane with separate execution workers. The engine
-owns durable state and orchestration; workers own task execution; the Console
-and APIs are the operator interface.
-
-## System context
-
 ```mermaid
 flowchart LR
-    Operator["Operator"] --> Console["React Console"]
-    Client["REST / gRPC clients"] --> Engine["Spring Boot engine"]
-    Console --> Engine
-
+    Console["React Console"] --> Engine["Spring Boot engine"]
+    SDK["REST + gRPC workers"] --> Engine
     Engine --> PG[(PostgreSQL)]
     Engine --> Redis[(Redis)]
-    Engine <--> Workers["Service and agent workers"]
-    Workers --> MCP["MCP tool servers"]
-    Workers --> LLM["LLM endpoint<br/>LiteLLM or OpenAI-compatible provider"]
-    Workers --> Engine
+    Engine --> LLM["Model gateway"]
+    Engine --> MCP["MCP servers"]
+    Agent["Agent worker"] --> Engine
+    Agent --> LLM
+    Agent --> MCP
+    Loan["Loan worker"] --> Engine
 ```
 
-### Engine
+## Components
 
-The engine serves the REST API, the Console, and the gRPC job streams. It
-persists workflows, instances, jobs, failures, human tasks, agent definitions,
-skills, MCP servers, models, connections, and events.
-
-### Workers
-
-Workers are separate processes with their own scaling and failure domains.
-
-- **Spring Boot worker** and **Python worker** handle deterministic service
-  tasks.
-- **Agent worker** handles `agent-task` jobs with Microsoft Agent Framework,
-  skills, MCP tools, reasoning, and conversation state.
-
-### Data
-
-- **PostgreSQL** is the source of truth.
-- **PgBouncer** pools application connections.
-- **Redis** provides low-latency dispatch wake-ups.
-- The engine stores a pinned workflow definition for every deployed version.
-
-### Model gateway
-
-LiteLLM normally sits between the agent worker and model providers. It gives one
-OpenAI-compatible endpoint and central policy enforcement. The model registry
-also allows an OpenAI-compatible provider endpoint directly.
-
-## Workflow execution
-
-```mermaid
-sequenceDiagram
-    participant C as Console / API
-    participant E as Engine
-    participant PG as PostgreSQL
-    participant W as Worker
-
-    C->>E: Start instance
-    E->>PG: Persist instance + active element + job
-    E->>W: Dispatch job over gRPC
-    W->>W: Execute task
-    W->>E: Complete or fail
-    E->>PG: Update variables, element, job
-    E->>E: Advance graph
-    E->>PG: Persist next element/job
-    E->>W: Dispatch next job
-```
-
-The engine never parses model output for control flow. Branches use CEL
-expressions over variables written by tasks. An agent task writes its output and
-session under predictable variable names, so a gateway can route on
-`vars.<element>_output` or structured output without knowing about the model.
-
-## Agent execution
-
-The engine expands skill names and MCP selections before creating the job. The
-worker receives a ready-to-run payload:
-
-```text
-system_prompt, user_prompt, model_name, llm_api, llm_api_key,
-reasoning_effort, skills, mcp, human_in_the_loop
-```
-
-The worker builds the agent loop, calls the endpoint, records the conversation,
-and returns:
-
-- `<elementId>_agent_details` — inputs, skill names, MCP names/tools;
-- `<elementId>_output` — final text;
-- `<elementId>_agent_session` — conversation, tool calls, usage, model, finish reason.
-
-## Versioning and pinning
-
-- Workflow definitions are immutable versions.
-- Agent definitions are immutable `(agentId, version)` rows.
-- Deployments pin the resolved workflow and agent versions.
-- Running instances keep the version they started with.
-- Node input can override a field without forking the agent.
-
-## Failure model
-
-| State | Meaning |
+| Component | Responsibility |
 | --- | --- |
-| `ACTIVE` | Instance is running or waiting on a durable task |
-| `COMPLETED` | All paths reached an end |
-| `TERMINATED` | Operator or system ended the instance |
-| `OPEN` failure | An operator-visible failure needs action |
-| `RESOLVED` failure | The job was requeued |
+| Engine | Workflow versions, instance state, jobs, retries, gateways, human tasks, registries, REST and gRPC |
+| Console | Dashboard, workflow list, Designer, instance detail, Agentic registry, human task inbox |
+| PostgreSQL | Source of truth for every durable object |
+| Redis | Wake-up hints; not durable state |
+| Workers | Stateless processes that activate and execute jobs |
+| Agent worker | LLM loop with skills and MCP tools |
+| Loan worker | Deterministic loan checks and offer issuance |
+| MCP server | Policy, product, affordability, and fraud tools |
+| Model gateway | OpenAI-compatible endpoint; LiteLLM in the local stack |
 
-Jobs can be `CREATED`, `ACTIVATED`, `COMPLETED`, `FAILED`, `RETRIES_PENDING`,
-`TIMED_OUT`, or `CANCELED`. Human tasks are `CREATED`, `ASSIGNED`, `COMPLETED`,
-or `CANCELED`.
+## Execution
 
-## Security posture
+1. A workflow JSON is validated and stored as an immutable version.
+2. Starting an instance writes the initial variables and activates the start
+   node.
+3. The engine advances ready nodes:
+   - service and agent tasks create durable jobs;
+   - human tasks create durable tasks;
+   - gateways evaluate conditions;
+   - joins wait for their required branches.
+4. Workers activate jobs with a lock and complete them with variables.
+5. Completion applies the node output mapping and advances outgoing edges.
+6. The instance ends when all reachable work is complete.
 
-- Provider keys and model endpoints are registry assets, not workflow fields.
-- Connection read APIs expose only whether a key is configured.
-- The engine passes the key to the worker only in the agent job payload.
-- MCP credentials are scoped per workflow.
-- Guardrail policy names are recorded on the agent and enforced by the model
-  gateway.
-- The local Console identity is a development convenience; connect an identity
-  provider before production.
+The engine evaluates expressions; it does not execute user code. Workers are
+where model calls, tool calls, and deterministic business logic run.
 
-This page describes the architecture at a product level. The platform source and
-deployment configuration are not part of this showcase repository.
+## Durability
+
+- Every state transition is committed to PostgreSQL.
+- Job locks expire; a reclaimer retries orphaned jobs.
+- Handlers are idempotent because a retry may repeat side effects.
+- Human tasks are durable engine objects, so the graph waits without a worker.
+- Agent tool calls are checkpointed per job.
+
+## Parallelism
+
+The loan workflow uses a parallel gateway to fan out to four branches and a
+second parallel gateway to join them. The underwriting agent starts only when all
+four branches complete.
+
+Exclusive gateways choose one branch using CEL conditions and a default. Inclusive
+gateways activate every matching branch and join only the selected ones.
+
+## Registries
+
+Agents, skills, MCP servers, models, and LLM connections are control-plane data.
+Workflow versions are immutable. A deployment pins the agent version it
+referenced; changing an agent does not rewrite an existing deployment.
+
+## MCP discovery
+
+When a server is registered, the engine:
+
+1. performs the MCP initialize handshake;
+2. sends `notifications/initialized`;
+3. calls `tools/list`, including pagination;
+4. stores the discovered names.
+
+Agents select from the discovered tools. The Console shows them read-only.
+
+## Model resolution
+
+The agent definition names a model. The engine resolves the model and its
+connection, then sends the endpoint, model name, and key to the agent worker in
+the job payload. Keys are never embedded in workflows.
+
+## Deployment
+
+The local stack runs one engine, PostgreSQL, PgBouncer, Redis, a model gateway,
+one MCP server, an agent worker, and the loan worker. Workers scale
+independently. See [Operations and security](operations-and-security.md).
+
+## Planned scaling
+
+The roadmap adds a replicated Raft log for multi-engine availability. See
+[Roadmap](roadmap.md).

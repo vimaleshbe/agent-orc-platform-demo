@@ -3,94 +3,73 @@ SPDX-License-Identifier: AGPL-3.0-only
 Copyright (C) 2026 Vimalesh Jeyavelmani and the AgentOrch Authors
 -->
 
-# Demo scenario
+# Demo scenarios
 
-One workflow, five agents, real tools, and a human decision.
+The public demo is built so three different decisions can be demonstrated from
+the same workflow. The seeded run is the manual-review case.
 
-## The situation
+## A. Manual review (seeded)
 
-> “I was charged twice for my subscription and now I can’t reset my password.
-> I need this fixed and I want to know what happened.”
+**Request:** INR 300,000 over 24 months, income INR 85,000, existing EMI
+INR 12,000.
 
-A single general-purpose agent would have to classify, investigate billing,
-debug access, check policy, and write the reply. AgentOrch splits the work and
-keeps the orchestration, state, and audit in the engine.
+What happens:
 
-## The graph
+1. Intake normalizes the application.
+2. Four checks run in parallel.
+3. The join waits for all four.
+4. The underwriting agent writes the decision memo.
+5. The policy service applies the credit rules.
+6. The amount is above the auto-approval limit, so the decision routes to
+   **Credit officer review**.
+7. The instance waits without holding a worker.
+8. The officer approves, counters, or declines.
+9. The loan worker issues the offer or the instance ends declined.
 
-```mermaid
-flowchart LR
-    S([Escalation]) --> I[Intake Analyst]
-    I --> F{{Parallel fan-out}}
+What to inspect:
 
-    F --> B[Billing Analyst<br/>lookup_customer<br/>list_recent_orders<br/>check_refund_policy]
-    F --> T[Technical Analyst<br/>lookup_customer<br/>search_knowledge]
-    F --> P[Policy Analyst<br/>search_knowledge<br/>check_refund_policy]
+- all four specialist outputs;
+- `underwriting_output`;
+- `recommendation`, `risk_grade`, `max_eligible_amount`, `suggested_rate`;
+- the officer decision variables;
+- the final `offer_id`, `emi`, and `offer_summary`.
 
-    B --> J{{Join}}
-    T --> J
-    P --> J
+## B. Auto-approval
 
-    J --> R[Response Writer]
-    R --> H[Human Review]
-    H --> D{Approved?}
-    D -->|yes| E([Reply approved])
-    D -->|no| X([Escalated])
-```
+**Request:** a small amount below the auto-approval limit, with a clean bureau
+result and strong income.
 
-## What runs
+What happens:
 
-1. **Intake Analyst** classifies the request as billing plus account access,
-   sets urgency, and lists the questions the specialists should answer.
-2. The parallel gateway activates **Billing**, **Technical**, and **Policy** at
-   the same time.
-3. Each specialist calls only its own MCP tools:
-   - billing: customer profile, recent orders, refund policy;
-   - technical: customer profile, knowledge search;
-   - policy: knowledge search, refund policy.
-4. The join waits for all three specialists.
-5. **Response Writer** synthesizes the intake note and all three findings into a
-   customer reply.
-6. The workflow creates a durable human task with the request, findings, and
-   draft.
-7. Approval routes to **Reply approved**; rejection routes to an escalation
-   end state.
+1. The same four checks run.
+2. The policy service returns `recommendation = approve` and `autoApprove = true`.
+3. The decision gateway goes straight to **Issue automatic offer**.
+4. The instance completes without a human task.
 
-During execution, the instance graph shows a green **Running** token above each
-specialist at the same time. The token turns amber at the human task and red if
-the element fails. See the
-[Console tour](console-tour.md#live-execution-tokens).
+This is the fast path: policy-safe, low-risk requests do not wait for a person.
 
-## Two seeded runs
+## C. Policy decline
 
-| Run | State | What it shows |
-| --- | --- | --- |
-| Waiting for review | `ACTIVE` | The full multi-agent analysis is complete and a person must decide |
-| Approved | `COMPLETED` | The approval path and a finished, auditable instance |
+**Request:** an application that trips a hard-decline rule, for example a PAN on
+the mock watchlist.
 
-## What to look for
+What happens:
 
-- **Agents** — five versioned definitions, each with its own prompt, model,
-  skills, MCP tools, and guardrails.
-- **Billing Analyst** — three MCP tools selected individually.
-- **Technical Analyst** — a different tool set.
-- **Policy Analyst** — policy and knowledge tools.
-- **Human Tasks** — the draft plus all specialist findings.
-- **Instance** — element history, variables, agent sessions, and tool calls.
-- **Agentic → Models / LLM Connections** — infrastructure stays outside the
-  workflow JSON.
+1. The fraud check returns a watchlist hit and a high fraud score.
+2. The policy service returns `recommendation = decline`.
+3. The decision gateway goes to **Declined by policy**.
+4. The instance ends without an offer and without a human task.
 
-## Why it matters
+## What all three prove
 
-The interesting part is not that an LLM can write a support reply. It is that
-the platform can:
+- The same workflow handles different decisions through data, not code changes.
+- Parallel evidence is preserved in the instance variables.
+- The gateway is deterministic; the model does not decide the route.
+- Human approval is a branch, not a separate application.
+- Every path is auditable after the run.
 
-- run five agents in one durable instance;
-- fan out and join without losing a branch;
-- give each agent a different tool scope;
-- survive retries and worker restarts;
-- pause for a human without holding a thread;
-- keep the model, endpoint, and key out of the graph; and
-- show exactly what every agent did, in order.
+## Try it
 
-See the [Console tour](console-tour.md) for screenshots of each step.
+Use the Console **Start instance** action with different variables, or call the
+API in [API](api.md). The MCP watchlist contains two synthetic PANs for decline
+testing; the server source is not part of this repository.

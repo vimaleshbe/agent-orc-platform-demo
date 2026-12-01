@@ -2,7 +2,5 @@
   "name": "litellm-local",
   "provider": "litellm",
   "baseUrl": "http://litellm:4000/v1",
-  "apiKey": "sk-changeme",
-  "description": "Local LiteLLM gateway used by the demo agents.",
-  "enabled": true
+  "description": "Local model gateway. Add the master key in the Console; it is never stored here."
 }

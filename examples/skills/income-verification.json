@@ -1,0 +1,5 @@
+{
+  "name": "income-verification",
+  "description": "Assesses verified income, employment stability, and confidence.",
+  "instructions": "Compare declared income with verified income.\nAssess employer stability, salary-credit regularity, variable pay, and multiple income sources.\nCompute a conservative qualifying income using the income guidelines.\nClassify the income as verified, partially verified, or unverified and list the evidence.\nFlag any gap that needs a document or a call."
+}

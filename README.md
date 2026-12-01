@@ -7,212 +7,230 @@ Copyright (C) 2026 Vimalesh Jeyavelmani and the AgentOrch Authors
 
 # AgentOrch
 
-### The agentic orchestration platform for production AI agents
+### Durable agentic workflows for decisions that need more than one agent
 
-**Five agents. One customer escalation. One durable, auditable workflow.**
+**Four specialist agents. One underwriting decision. A human in control.**
 
-[Console tour](docs/console-tour.md) · [Agentic assets](docs/agentic-assets.md) ·
-[Workflow reference](docs/workflow-reference.md) · [API](docs/api.md) ·
+[Console tour](docs/console-tour.md) · [Workflow](docs/workflow-reference.md) ·
+[Agents](docs/agentic-assets.md) · [API](docs/api.md) ·
 [Comparison](docs/comparison.md) · [Request a demo](mailto:vimaleshbe@gmail.com)
 
 </div>
 
-<p align="center">
-  <img src="media/agentorch-console-tour.gif" alt="AgentOrch Console tour: a five-agent customer escalation workflow" width="100%" />
-</p>
-
-<p align="center">
-  <a href="media/agentorch-console-tour.mp4">Watch the full-quality recording</a>
-</p>
-
-> **This is the public showcase repository.** It contains documentation, images,
-> a recording, and example JSON — not the platform source. For a walkthrough,
+> **This is the public showcase repository.** It contains documentation,
+> screenshots, and example JSON — not the platform source. For a walkthrough,
 > access, or commercial licensing, email
 > **[vimaleshbe@gmail.com](mailto:vimaleshbe@gmail.com)**.
 
-## The use case
+![Unsecured loan workflow and instance list](images/console-workflows.png)
 
-A customer was charged twice and cannot reset their password. Instead of one
-general-purpose agent, AgentOrch fans the work out to specialists, joins their
-findings, drafts the reply, and sends it to a human reviewer.
+## The demo: unsecured loan underwriting
+
+An applicant asks for INR 300,000 over 24 months. Four specialists investigate
+the application in parallel. Their findings are joined, synthesized into an
+underwriting memo, checked against credit policy, and routed to a credit officer
+because the amount is above the auto-approval limit.
 
 ```mermaid
 flowchart LR
-    S([Escalation]) --> I[Intake Analyst<br/>classify + triage]
-    I --> F{{Parallel fan-out}}
+    S([Application]) --> I[Intake agent]
+    I --> N[Normalize application]
+    N --> F{Parallel checks}
 
-    F --> B[Billing Analyst<br/>charges + refund policy]
-    F --> T[Technical Analyst<br/>access + troubleshooting]
-    F --> P[Policy Analyst<br/>risk + compliance]
+    F --> CB[Credit bureau]
+    CB --> CA[Credit analyst]
+    F --> IN[Income]
+    IN --> IA[Income analyst]
+    F --> BS[Bank statements]
+    BS --> CFA[Cash-flow analyst]
+    F --> FR[Fraud]
+    FR --> FA[Fraud analyst]
 
-    B --> J{{Join findings}}
-    T --> J
-    P --> J
+    CA --> J{Join all checks}
+    IA --> J
+    CFA --> J
+    FA --> J
 
-    J --> R[Response Writer<br/>synthesize reply]
-    R --> H[Human Review<br/>reviewers]
-    H --> D{Approved?}
-    D -->|yes| E([Send reply])
-    D -->|no| X([Escalate])
+    J --> U[Underwriting agent]
+    U --> P[Apply credit policy]
+    P --> D{Decision}
+
+    D -->|Auto approve| O[Issue offer]
+    D -->|Manual review| H[Credit officer]
+    D -->|Decline| X([Declined])
+
+    H --> OD{Officer decision}
+    OD -->|Approve| O
+    OD -->|Counter| C[Issue counter-offer]
+    OD -->|Decline| X
 ```
 
-### Five agents
+This is not a single prompt with four labels. Every branch is a durable task, the
+join waits for all four, and the graph pauses at a real human task when the
+policy says a person must decide.
 
-| Agent | Responsibility | Skills | MCP tools |
+## Six agents, one decision
+
+| Agent | Responsibility | Skill | MCP tools |
 | --- | --- | --- | --- |
-| **Intake Analyst** | Classifies the request, urgency, impact, and what specialists should investigate | `support-triage` | — |
-| **Billing Analyst** | Duplicate charge, refund eligibility, invoice and subscription context | — | `lookup_customer`, `list_recent_orders`, `check_refund_policy` |
-| **Technical Analyst** | Access, password reset, likely technical causes, diagnostics | — | `lookup_customer`, `search_knowledge` |
-| **Policy Analyst** | Refund/credit policy, privacy, security, promises the reply must not make | — | `search_knowledge`, `check_refund_policy` |
-| **Response Writer** | Synthesizes all findings into one careful customer reply | `support-triage` | — |
+| **Loan Intake** | Normalizes the application and flags missing or inconsistent data | `loan-intake` | product terms, required documents |
+| **Credit Analyst** | Interprets the bureau report against credit policy | `credit-bureau-analysis` | credit policy, risk bands |
+| **Income Analyst** | Verifies income, employment, and confidence | `income-verification` | income guidelines |
+| **Cash-Flow Analyst** | Assesses statements, obligations, and affordable EMI | `cashflow-analysis` | affordability rules |
+| **Fraud Analyst** | Reviews identity, watchlist, velocity, and mismatch signals | `fraud-screening` | fraud rules, watchlist |
+| **Loan Underwriter** | Combines all findings into a decision memo | `unsecured-loan-underwriting` | policy, risk bands, product terms, affordability calculator |
 
-Each agent gets only the tools it needs. The MCP server is not exposed as a
-single all-or-nothing integration.
+Each agent gets only the tools it needs. The MCP server exposes nine policy and
+calculation tools, not one all-or-nothing integration.
 
 ## What the demo proves
 
 | Capability | In this workflow |
 | --- | --- |
-| **Multi-agent orchestration** | Five agents in one durable instance |
-| **Parallel fan-out and join** | Billing, technical, and policy run concurrently; the join waits for all three |
-| **Agent registry** | Five versioned definitions with prompts, models, skills, MCP tools, and guardrails |
-| **Skills registry** | `support-triage` loaded into intake and response writing |
-| **MCP tool scoping** | Each specialist sees only its own tools |
-| **Model and connection registry** | `opencode-chat` served by `litellm-local`; no provider details in the workflow JSON |
-| **Human-in-the-loop** | A reviewer sees all findings and the draft before approval |
+| **Parallel agents** | Four independent checks run at the same time |
+| **Durable join** | The underwriting agent starts only after all four complete |
+| **Agent registry** | Six versioned agents with prompts, models, skills, MCP tools, and guardrails |
+| **Skills registry** | Reusable instruction blocks loaded into agents |
+| **MCP tool scoping** | Each agent sees only its allowed tools |
+| **Model and connection registry** | The model and key are resolved at run time; no provider details in the workflow |
+| **Policy gateway** | A deterministic service applies credit policy before the branch |
+| **Human approval** | A credit officer reviews the evidence and approves, counters, or declines |
 | **Audit** | Every agent turn, tool call, usage record, and instance event is persisted |
-
-The demo seeds two runs:
-
-- one **waiting for human review**
-- one **approved and completed**
+| **Explicit geometry** | Node positions and edge waypoints are part of the workflow JSON |
 
 ## Screenshots
 
 ### The workflow
 
-![Customer Escalation Triage workflow graph](images/console-workflows.png)
+![Loan workflow graph](images/console-workflows.png)
 
-The graph is a versioned JSON DAG. Intake runs first, three specialists run in
-parallel, and the join waits for all of them before the response writer starts.
+The graph is a versioned JSON DAG. Four lanes run in parallel; the join waits for
+all of them before underwriting.
+
+### The running instance
+
+![Loan instance with history and variables](images/console-instance.png)
+
+The instance page shows live element state, the graph, history, variables, and
+the operations log. The graph is resizable so the evidence below stays usable.
+
+### The human decision
+
+![Credit officer review task](images/console-human-task.png)
+
+The credit officer sees the four specialist outputs, the underwriting memo, the
+policy recommendation, the eligible amount, and the suggested rate before
+approving.
 
 ### The agents
 
-![Five versioned agents in the Agentic registry](images/console-agents.png)
+![Six versioned loan agents](images/console-agents.png)
 
-Each agent is an immutable version with its own model, prompt, skills, MCP
-tools, and guardrails. Deployments pin the resolved version.
+Every agent is an immutable version with its own model, prompt, skills, MCP
+tools, and guardrails.
 
-### Scoped MCP tools
+### Discovered MCP tools
 
-![Billing agent wizard with three MCP tools selected](images/console-agent-editor.png)
+![Loan MCP server with nine discovered tools](images/console-mcp.png)
 
-The billing agent gets `lookup_customer`, `list_recent_orders`, and
-`check_refund_policy`. The technical and policy agents get different tools.
-
-### Human review with full context
-
-![Human review task with specialist findings and the draft](images/console-human-tasks.png)
-
-The reviewer sees the request, the intake agent's init props and session, all
-three specialist outputs, and the drafted reply before approving or rejecting.
-Long values are truncated to three lines; the eye icon opens the full value and
-pretty-prints JSON.
-
-![Expanded intake agent session as formatted JSON](images/console-human-variable-expanded.png)
-
-### Live execution tokens
-
-![Three parallel agents running with green tokens](images/console-instance-running.png)
-
-The instance graph shows execution directly above each task:
-
-- **green Running** — the task is executing right now
-- **amber Waiting for human** — a durable human task is open
-- **gray Completed** — the task is finished, not live
-- **red Incident** — the task failed
-
-The three specialists show green tokens at the same time because the parallel
-gateway activates all three jobs together.
-
-![Failed task with a red Incident token](images/console-instance-incident.png)
-
-### Auditable execution
-
-![Completed multi-agent instance with variables and history](images/console-instance.png)
-
-Every element, variable, agent session, tool call, and event is available on the
-instance page.
+The engine connects to the MCP server, performs the handshake, and discovers the
+tools. The Console shows them read-only.
 
 ## Architecture at a glance
 
 ```mermaid
 flowchart LR
     Console["React Console"] --> Engine["Spring Boot engine"]
-    SDK["REST + gRPC SDKs"] --> Engine
+    SDK["REST + gRPC workers"] --> Engine
     Engine --> PG[(PostgreSQL)]
     Engine --> Redis[(Redis)]
-    Engine <--> Workers["Durable workers"]
-    Workers --> LLM["LLM endpoint<br/>LiteLLM or OpenAI-compatible provider"]
-    Workers --> MCP["MCP tools"]
-    Workers --> Engine
+    Engine --> LLM["Model gateway"]
+    Engine --> MCP["MCP servers"]
+    Agent["Agent worker"] --> Engine
+    Agent --> LLM
+    Agent --> MCP
+    Worker["Loan worker"] --> Engine
 ```
 
-One engine serves the REST API, Console, and gRPC job streams. Workers are
-separate processes. PostgreSQL is the source of truth; Redis provides
-low-latency dispatch wake-ups.
+| Layer | Responsibility |
+| --- | --- |
+| Engine | Workflow state, jobs, retries, human tasks, gateways, registries |
+| PostgreSQL | Source of truth for every instance, element, job, and task |
+| Redis | Wake-up hints only; not durable state |
+| Workers | Stateless execution over gRPC |
+| Agent worker | LLM loop with skills and MCP tools |
+| Loan worker | Deterministic credit, income, cash-flow, fraud, policy, and offer logic |
+| MCP server | Product, credit, income, affordability, and fraud tools |
+| Model gateway | OpenAI-compatible endpoint; LiteLLM in the local stack |
 
-See [Architecture](docs/architecture.md).
+## Example JSON
 
-## How AgentOrch compares
+| Asset | File |
+| --- | --- |
+| Workflow | [`examples/workflows/unsecured-loan.json`](examples/workflows/unsecured-loan.json) |
+| Agents | [`examples/agents`](examples/agents) |
+| Skills | [`examples/skills`](examples/skills) |
+| MCP registration | [`examples/registry/unsecured-loan-mcp.json`](examples/registry/unsecured-loan-mcp.json) |
+| LLM connection | [`examples/registry/litellm-local.json`](examples/registry/litellm-local.json) |
+| Model | [`examples/registry/opencode-chat.json`](examples/registry/opencode-chat.json) |
 
-AgentOrch is not a drop-in replacement for a graph library, a tracing service,
-or an automation canvas. It combines the execution model, agent registry,
-model/connection registry, tool governance, durable human work, and run-level
-audit in one deployable control plane.
+## How to explore the demo
 
-The [comparison guide](docs/comparison.md) covers **LangGraph + LangSmith**,
-**n8n**, **Temporal**, **CrewAI / AutoGen**, and **Dify / Flowise** — where each
-is strong, and where AgentOrch fits.
+1. Open **Workflows** and select **Unsecured Loan Underwriting**.
+2. Open the running instance. Follow the parallel lanes into the join.
+3. Open **Human Tasks → Credit officer review**. Inspect the specialist
+   evidence and the underwriting memo.
+4. Complete the task with `officer_decision: approve` and the approved terms.
+5. Watch the officer gateway issue the offer through the loan worker.
+6. Open **Agentic** to inspect the agents, skills, MCP tools, model, and
+   connection.
+
+The full walkthrough is in [Console tour](docs/console-tour.md).
 
 ## Documentation
 
-| Document | What it covers |
+| Topic | Doc |
 | --- | --- |
-| [Console tour](docs/console-tour.md) | Every major Console screen, with screenshots |
-| [Agentic assets](docs/agentic-assets.md) | Agents, skills, MCP tools, models, connections, and pinning |
-| [Workflow reference](docs/workflow-reference.md) | The JSON DAG, node types, mappings, expressions, and limits |
-| [API reference](docs/api.md) | REST endpoints, gRPC services, and job lifecycle |
-| [Durability and human tasks](docs/durability-and-human-tasks.md) | Checkpoints, retries, durable waits, and agent HITL |
-| [Operations and security](docs/operations-and-security.md) | Health, scaling, credentials, recovery, and hardening |
-| [Architecture](docs/architecture.md) | Components, execution flow, and operational model |
-| [Demo scenarios](docs/demo-scenarios.md) | The customer escalation workflow and its two runs |
-| [Comparison](docs/comparison.md) | AgentOrch vs other agentic orchestration platforms |
-| [Examples](examples/README.md) | The workflow, five agents, skill, MCP, model, and connection JSON |
-| [FAQ](docs/faq.md) | Source access, providers, secrets, licensing, and contact |
+| Console walkthrough | [Console tour](docs/console-tour.md) |
+| Workflow schema and graph | [Workflow reference](docs/workflow-reference.md) |
+| Agents, skills, MCP, models | [Agentic assets](docs/agentic-assets.md) |
+| Durability and human tasks | [Durability and human tasks](docs/durability-and-human-tasks.md) |
+| REST API | [API](docs/api.md) |
+| Architecture | [Architecture](docs/architecture.md) |
+| Demo scenarios | [Demo scenarios](docs/demo-scenarios.md) |
+| Operations and security | [Operations and security](docs/operations-and-security.md) |
+| FAQ | [FAQ](docs/faq.md) |
+| Comparison | [Comparison](docs/comparison.md) |
+| Planned work | [Roadmap](docs/roadmap.md) |
 
-## About this repository
+## Who it is for
 
-This repository is intentionally **documentation, images, a recording, and
-example JSON only**. It is the public-facing view of AgentOrch. The platform
-source, deployment configuration, and worker applications are not published
-here.
+- Teams that need agentic work to survive restarts and human waits.
+- Operations and risk teams that need evidence, not just a chat transcript.
+- Platform teams that want a self-hosted control plane with versioned agents,
+  models, tools, and workflows.
+- Teams replacing ad-hoc scripts and one-off agent demos with a durable graph.
+
+## Roadmap
+
+Planned, not implemented:
+
+1. **Engine scaling with a replicated Raft log** — replicate workflow commands
+   and job transitions across engine nodes for leader-based failover.
+2. **Native RAG** — ingestion, per-agent retrieval scopes, cited sources, and
+   retrieval evaluation.
+3. **Telemetry** — OpenTelemetry traces, job/model/tool metrics, correlated logs,
+   and OTLP export.
+
+See [Roadmap](docs/roadmap.md) for scope and non-goals.
 
 ## Contact
 
-For a demo, architecture walkthrough, access to the source, or commercial
-licensing:
+For a walkthrough, access, or commercial licensing:
 
-**Vimalesh Jeyavelmani**  
-**[vimaleshbe@gmail.com](mailto:vimaleshbe@gmail.com)**  
-GitHub: [@vibe-coderr](https://github.com/vibe-coderr)
+**Vimalesh Jeyavelmani** — [vimaleshbe@gmail.com](mailto:vimaleshbe@gmail.com)
 
-## License and trademark
+## License
 
-Documentation, images, and the recording are licensed under the **GNU Affero
-General Public License v3.0** (`LICENSE`). See `NOTICE`, `PROVENANCE.md`, and
-`TRADEMARK.md`.
-
-AgentOrch and the AgentOrch logo are trademarks of the project owner. The name
-and logo may not be used to imply endorsement or to brand a derived product
-without permission.
+AGPL-3.0-only. See [LICENSE](LICENSE), [NOTICE](NOTICE),
+[TRADEMARK.md](TRADEMARK.md), and [AI-POLICY.md](AI-POLICY.md).

@@ -1,0 +1,24 @@
+{
+  "agentId": "loan-credit-analyst",
+  "name": "Loan Credit Analyst",
+  "description": "Interprets the credit bureau report for an unsecured loan application.",
+  "model": "opencode-chat",
+  "systemPrompt": "You are a credit analyst for unsecured personal loans. Interpret the bureau summary, apply the credit policy and risk bands, and report strengths, risks, policy breaches, and the bureau classification. Do not make the final loan decision.",
+  "reasoningEffort": "low",
+  "skills": [
+    "credit-bureau-analysis"
+  ],
+  "mcp": [
+    {
+      "server": "unsecured-loan-mcp",
+      "tools": [
+        "get_credit_policy",
+        "get_risk_bands"
+      ]
+    }
+  ],
+  "guardrails": [
+    "prompt-injection"
+  ],
+  "createdBy": "vimalesh"
+}

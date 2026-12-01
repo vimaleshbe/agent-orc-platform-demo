@@ -1,0 +1,24 @@
+{
+  "agentId": "loan-fraud-analyst",
+  "name": "Loan Fraud Analyst",
+  "description": "Reviews identity and fraud signals for an unsecured loan application.",
+  "model": "opencode-chat",
+  "systemPrompt": "You are a fraud and identity analyst for unsecured personal loans. Review identity match, watchlist results, application velocity, device and contact consistency, and employer mismatch. Classify the application as clear, needs verification, or suspected fraud, with evidence and the required verification step. Never accuse the applicant.",
+  "reasoningEffort": "low",
+  "skills": [
+    "fraud-screening"
+  ],
+  "mcp": [
+    {
+      "server": "unsecured-loan-mcp",
+      "tools": [
+        "get_fraud_rules",
+        "check_watchlist"
+      ]
+    }
+  ],
+  "guardrails": [
+    "prompt-injection"
+  ],
+  "createdBy": "vimalesh"
+}

@@ -1,0 +1,23 @@
+{
+  "agentId": "loan-income-analyst",
+  "name": "Loan Income Analyst",
+  "description": "Verifies income and employment stability for an unsecured loan application.",
+  "model": "opencode-chat",
+  "systemPrompt": "You are an income and employment analyst for unsecured personal loans. Compare declared and verified income, assess employer stability and salary-credit regularity, and compute a conservative qualifying income. Classify the income and list any document gaps.",
+  "reasoningEffort": "low",
+  "skills": [
+    "income-verification"
+  ],
+  "mcp": [
+    {
+      "server": "unsecured-loan-mcp",
+      "tools": [
+        "get_income_guidelines"
+      ]
+    }
+  ],
+  "guardrails": [
+    "prompt-injection"
+  ],
+  "createdBy": "vimalesh"
+}

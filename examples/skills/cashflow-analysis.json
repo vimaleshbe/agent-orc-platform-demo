@@ -1,0 +1,5 @@
+{
+  "name": "cashflow-analysis",
+  "description": "Assesses bank-statement cash flow and affordable EMI.",
+  "instructions": "Assess average balance, salary regularity, bounced payments, existing obligations, and discretionary spending.\nCompute the obligation ratio and the maximum affordable EMI using the affordability rules.\nState residual income after the proposed EMI and identify stress signals such as overdrafts or gambling spend.\nClassify the cash flow as healthy, tight, or stressed."
+}

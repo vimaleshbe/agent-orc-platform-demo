@@ -5,157 +5,129 @@ Copyright (C) 2026 Vimalesh Jeyavelmani and the AgentOrch Authors
 
 # Console tour
 
-The AgentOrch Console is the operator surface for the engine. This tour follows
-the **Customer Escalation Triage** demo: five agents, three scoped MCP tool
-sets, a synthesis step, and a human approval.
-
-<p align="center">
-  <a href="../media/agentorch-console-tour.mp4">Watch the recording</a>
-</p>
-
-![AgentOrch Console tour](../media/agentorch-console-tour.gif)
+A walkthrough of the **Unsecured Loan Underwriting** demo.
 
 ## Dashboard
 
-![Dashboard with the multi-agent run](../images/console-dashboard.png)
+![Dashboard with one active loan instance](../images/console-dashboard.png)
 
-The dashboard shows running and finished instances and any open failures. The
-demo has one run waiting at human review and one completed run.
+The dashboard shows active instances, failures, and work grouped by workflow.
+The demo has one active loan instance and no open failures.
 
 ## Workflows
 
-![Customer Escalation Triage graph and instances](../images/console-workflows.png)
+![Loan workflow and instance list](../images/console-workflows.png)
 
-The workflow workspace keeps the list on the left and the selected graph on the
-right. The graph shows intake, the parallel fan-out to three specialists, the
-join, the response writer, and the human decision.
+Select **Unsecured Loan Underwriting**. The sidebar dropdown switches between
+all workflows and a single workflow. The graph shows the deployed JSON; the
+table below lists instances for the selected workflow and version.
+
+The graph is a versioned DAG:
+
+- intake and normalization;
+- four parallel checks;
+- a join;
+- the underwriting agent;
+- the policy gate;
+- the decision and officer branches;
+- five possible endings.
 
 ## Designer
 
-![Visual designer with the escalation graph](../images/console-designer.png)
+![Designer with the loan graph](../images/console-designer.png)
 
-The designer edits the same graph visually: tasks, gateways, ends, edges, and
-node properties. Graphs are imported and exported as JSON and deployed as a new
-immutable version. Nodes and edges keep their positions in the JSON, so a
-deployed graph opens exactly as authored. Edges support drag-to-move bendpoints:
-double-click an edge to add one, drag it to reposition, and double-click it to
-remove it. **Undo** and **Redo** in the toolbar (or `Ctrl+Z` / `Ctrl+Shift+Z`)
-step through canvas edits, and nodes and bendpoints snap to a 10px grid.
+The Designer edits the same JSON. Nodes and edges carry explicit coordinates and
+waypoints, so the layout is stable instead of auto-arranged on every open.
 
-![Edge selected with bendpoints and the Waypoints panel](../images/console-designer-waypoints.png)
+Key interactions:
 
-## Agentic → Agents
+- drag nodes and bendpoints; both snap to a 10 px grid;
+- double-click an edge to add a bendpoint;
+- drag a bendpoint to move it, double-click it to remove it;
+- undo and redo from the toolbar or with `Ctrl+Z` / `Ctrl+Shift+Z`;
+- import, export, auto-layout, and deploy.
 
-![Five versioned agents](../images/console-agents.png)
+## The running instance
 
-Every specialist is its own immutable agent definition. The list shows the
-latest version of each; the detail pane shows the model, skills, MCP tools,
-guardrails, prompt, and version history.
+![Loan instance with graph, history, and variables](../images/console-instance.png)
 
-## Agent wizard
+The instance page shows:
 
-![Billing agent with three scoped MCP tools open](../images/console-agent-editor.png)
+- the workflow, instance key, version, start time, and business key;
+- the graph with live state;
+- instance history;
+- variables;
+- failures;
+- the operations log.
 
-The **Tools** step selects skills from the skills registry and individual MCP
-tools from the server allowlist. The billing agent gets exactly three tools:
-customer lookup, recent orders, and refund policy.
+The divider between the graph and the lower panel is draggable. The graph has a
+minimum height and cannot be collapsed completely.
+
+In the demo the four parallel checks have completed and the instance is waiting
+at **Credit officer review**.
+
+## The human decision
+
+![Credit officer review with evidence](../images/console-human-task.png)
+
+The credit officer sees the task metadata, candidate group, priority, and the
+variables passed by the workflow:
+
+- the application summary;
+- the intake details and session;
+- the four specialist outputs;
+- the underwriting memo;
+- the policy recommendation, risk grade, eligible amount, and suggested rate.
+
+The officer completes the task with:
+
+```json
+{
+  "officer_decision": "approve",
+  "approved_amount": 300000,
+  "approved_rate": 14.5,
+  "approved_tenure": 24,
+  "officer_note": "Approved after review."
+}
+```
+
+The officer gateway then routes to the offer path.
+
+## Agents
+
+![Six versioned loan agents](../images/console-agents.png)
+
+Each agent is an immutable version. The detail pane shows the model, reasoning
+effort, skills, MCP tools, guardrails, system prompt, and version history.
 
 ## Skills
 
-![Support triage skill](../images/console-skills.png)
+![Loan skills](../images/console-skills.png)
 
-Skills are reusable instruction blocks. The intake and response writer agents
-load `support-triage`; the specialists rely on their prompts and tools.
+Skills are reusable instruction blocks. Agents reference them by name; the engine
+embeds the current text in the agent job.
 
-## MCP servers
+## MCP tools
 
-![MCP server with five tools](../images/console-mcp-servers.png)
+![Loan MCP server with nine discovered tools](../images/console-mcp.png)
 
-The example MCP server exposes five tools. Agents select individual tools from
-this list; a server is never granted wholesale.
+The engine connects to the streamable-HTTP MCP server, performs the handshake,
+and discovers the tools. The Console shows the tools read-only. Use **Refresh
+tools** after the server changes.
 
-## Models
+## Models and connections
 
-![OpenCode Chat model](../images/console-models.png)
+![Registered model](../images/console-models.png)
 
-Models are aliases agents select. This model points at the local connection and
-records its tool and reasoning capabilities.
+![Local LiteLLM connection](../images/console-connections.png)
 
-## LLM connections
+A model has a name and a connection. A connection has a provider, base URL, and
+API key. The key is stored server-side and sent only in the agent job payload.
 
-![Local LiteLLM connection](../images/console-llm-connections.png)
+## What to try
 
-The connection stores the provider, base URL, and API key. The key is sent to
-the worker only in the agent job payload; it is not written into the workflow
-definition. Read APIs expose only whether a key is configured.
-
-## Human tasks
-
-![Review escalation reply with specialist findings](../images/console-human-tasks.png)
-
-The human task includes the request, customer ID, the intake agent's init props
-and session, the specialist outputs, and the drafted reply. The reviewer can
-claim, approve, or reject.
-
-Long values are truncated to three lines. Click the eye icon to open the full
-value; JSON is pretty-printed.
-
-![The intake agent session as formatted JSON](../images/console-human-variable-expanded.png)
-
-The variable contract is explicit:
-
-- `<agent>_agent_details` — model, prompt, skills, MCP selection, guardrails,
-  connection.
-- `<agent>_agent_session` — session, conversation, tool calls, usage, model, and
-  finish reason.
-- `<agent>_output` — the agent's final text.
-
-## Instance detail
-
-![Completed multi-agent instance](../images/console-instance.png)
-
-The instance page shows the graph, element history, variables, agent outputs,
-and the operations log. Every agent session and tool call is persisted.
-
-## Live execution tokens
-
-The instance graph puts a token above every task that needs attention:
-
-| Token | Meaning |
-| --- | --- |
-| **Green Running** | The task is executing right now |
-| **Amber Waiting for human** | A durable human task is open |
-| **Gray Completed** | The task is finished; it is not live |
-| **Red Incident** | The task failed |
-
-![Three parallel specialists running at the same time](../images/console-instance-running.png)
-
-The three specialists show green tokens simultaneously because the parallel
-gateway activates all three jobs. This is the fastest way to see which component
-is live.
-
-![Waiting for human review](../images/console-instance-waiting.png)
-
-When the workflow reaches the human task, the token changes to amber. The
-instance is still active, but no worker is running.
-
-![Failed task with a red Incident token](../images/console-instance-incident.png)
-
-A failed task gets a red Incident token and a red node outline. Green is reserved
-for live execution.
-
-## Operations log
-
-![Instance event log](../images/console-operations-log.png)
-
-The operations log is the append-only event timeline for the instance. It is the
-fastest way to answer “what happened, in what order?”
-
-## What to look for
-
-- Open **Agentic → Agents** and compare the five definitions.
-- Open **Billing Analyst → Tools** to see the three selected MCP tools.
-- Open **Human Tasks** and read the specialist findings and draft.
-- Open the completed instance and inspect the variables and event log.
-- Open **Models** and **LLM Connections** to see what stays out of the workflow
-  JSON.
+1. Open the instance and follow the four parallel lanes into the join.
+2. Expand `underwriting_output` and compare it with the four specialist outputs.
+3. Open the human task and complete it as approved.
+4. Watch the officer gateway issue the offer.
+5. Open the Agents tab and compare the tools assigned to each agent.
