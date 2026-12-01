@@ -88,9 +88,9 @@ An agent-backed node writes three variables:
 
 | Variable | Contents |
 | --- | --- |
-| `<elementId>` | Inputs, skill names, MCP names/tools |
+| `<elementId>_agent_details` | Inputs, skill names, MCP names/tools |
 | `<elementId>_output` | Final assistant text |
-| `<elementId>_session` | Conversation, tool calls, usage, model, finish reason |
+| `<elementId>_agent_session` | Conversation, tool calls, usage, model, finish reason |
 
 ## Edges
 

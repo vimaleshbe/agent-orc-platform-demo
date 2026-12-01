@@ -114,10 +114,12 @@ The billing agent gets `lookup_customer`, `list_recent_orders`, and
 
 ![Human review task with specialist findings and the draft](images/console-human-tasks.png)
 
-The reviewer sees the request, the intake note, all three specialist findings,
-and the drafted reply before approving or rejecting.
+The reviewer sees the request, the intake agent's init props and session, all
+three specialist outputs, and the drafted reply before approving or rejecting.
+Long values are truncated to three lines; the eye icon opens the full value and
+pretty-prints JSON.
 
-![Human review draft](images/console-human-review-draft.png)
+![Expanded intake agent session as formatted JSON](images/console-human-variable-expanded.png)
 
 ### Live execution tokens
 

@@ -87,14 +87,22 @@ definition. Read APIs expose only whether a key is configured.
 
 ![Review escalation reply with specialist findings](../images/console-human-tasks.png)
 
-The human task includes the request, customer ID, intake note, billing,
-technical, and policy findings, and the drafted reply. The reviewer can claim,
-approve, or reject.
+The human task includes the request, customer ID, the intake agent's init props
+and session, the specialist outputs, and the drafted reply. The reviewer can
+claim, approve, or reject.
 
-![The drafted reply in the human task](../images/console-human-review-draft.png)
+Long values are truncated to three lines. Click the eye icon to open the full
+value; JSON is pretty-printed.
 
-The draft is generated from all specialist outputs, not just the original
-request.
+![The intake agent session as formatted JSON](../images/console-human-variable-expanded.png)
+
+The variable contract is explicit:
+
+- `<agent>_agent_details` — model, prompt, skills, MCP selection, guardrails,
+  connection.
+- `<agent>_agent_session` — session, conversation, tool calls, usage, model, and
+  finish reason.
+- `<agent>_output` — the agent's final text.
 
 ## Instance detail
 

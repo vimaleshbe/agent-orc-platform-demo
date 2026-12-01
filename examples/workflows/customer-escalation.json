@@ -77,11 +77,13 @@
       "input": {
         "request": "=vars.request",
         "customer": "=vars.customer_id",
-        "intake": "=vars.intake_output",
-        "billing": "=vars.billing_output",
-        "technical": "=vars.technical_output",
-        "policy": "=vars.policy_output",
-        "draft": "=vars.draft_output"
+        "intake_agent_details": "=vars.intake_agent_details",
+        "intake_agent_session": "=vars.intake_agent_session",
+        "intake_output": "=vars.intake_output",
+        "billing_output": "=vars.billing_output",
+        "technical_output": "=vars.technical_output",
+        "policy_output": "=vars.policy_output",
+        "draft_output": "=vars.draft_output"
       }
     },
     { "id": "decision", "type": "exclusiveGateway", "name": "Approved?" },

@@ -133,6 +133,22 @@ A node without an `agent` reference still supplies its own model and endpoint.
 The registry-backed form is recommended for new workflows because it keeps
 infrastructure out of the graph and gives every change a version.
 
+## Run variables
+
+Each agent task writes three groups, prefixed by its element ID:
+
+| Variable | Contents |
+| --- | --- |
+| `<agent>_agent_details` | Resolved model, prompt, skills, MCP selection, guardrails, connection, agent ID/version |
+| `<agent>_agent_session` | Session, conversation, tool calls, usage, result, model, finish reason |
+| `<agent>_output` | Final assistant text |
+
+Engine routing fields stay inside the element scope. They do not leak into the
+top-level instance variables, so a multi-agent run stays readable.
+
+The Console truncates long values in the variable tables. Click the eye icon to
+open the full value; JSON is pretty-printed.
+
 ## Console
 
 All five asset types live under one **Agentic** top-level destination, so the

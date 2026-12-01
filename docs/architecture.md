@@ -91,9 +91,9 @@ reasoning_effort, skills, mcp, human_in_the_loop
 The worker builds the agent loop, calls the endpoint, records the conversation,
 and returns:
 
-- `<elementId>` — inputs, skill names, MCP names/tools;
+- `<elementId>_agent_details` — inputs, skill names, MCP names/tools;
 - `<elementId>_output` — final text;
-- `<elementId>_session` — conversation, tool calls, usage, model, finish reason.
+- `<elementId>_agent_session` — conversation, tool calls, usage, model, finish reason.
 
 ## Versioning and pinning
 
