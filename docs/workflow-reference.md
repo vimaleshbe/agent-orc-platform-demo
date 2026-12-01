@@ -36,6 +36,11 @@ Unknown root fields are rejected.
 
 `name` defaults to `id`. Node ids use the same pattern as the workflow id.
 
+Nodes may carry optional `x` and `y` numbers for their canvas position. They are
+diagram metadata: the engine ignores them at execution time, and the Console
+falls back to automatic layout when they are absent. The designer writes them
+when a workflow is exported or deployed.
+
 ## Service and agent task fields
 
 | Field | Default | Rules |
