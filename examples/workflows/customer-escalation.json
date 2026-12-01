@@ -8,7 +8,7 @@
       "type": "start",
       "name": "Escalation received",
       "x": 40,
-      "y": 140
+      "y": 135
     },
     {
       "id": "intake",
@@ -21,15 +21,15 @@
       "input": {
         "user_prompt": "=vars.request + \" | Customer: \" + vars.customer_id"
       },
-      "x": 140,
-      "y": 120
+      "x": 160,
+      "y": 122
     },
     {
       "id": "fork",
       "type": "parallelGateway",
       "name": "Investigate in parallel",
-      "x": 360,
-      "y": 140
+      "x": 380,
+      "y": 135
     },
     {
       "id": "billing",
@@ -42,8 +42,8 @@
       "input": {
         "user_prompt": "=vars.request + \" | Customer: \" + vars.customer_id + \" | Intake: \" + vars.intake_output"
       },
-      "x": 480,
-      "y": 40
+      "x": 500,
+      "y": 42
     },
     {
       "id": "technical",
@@ -56,8 +56,8 @@
       "input": {
         "user_prompt": "=vars.request + \" | Customer: \" + vars.customer_id + \" | Intake: \" + vars.intake_output"
       },
-      "x": 480,
-      "y": 140
+      "x": 500,
+      "y": 122
     },
     {
       "id": "policy",
@@ -70,15 +70,15 @@
       "input": {
         "user_prompt": "=vars.request + \" | Customer: \" + vars.customer_id + \" | Intake: \" + vars.intake_output"
       },
-      "x": 480,
-      "y": 240
+      "x": 500,
+      "y": 202
     },
     {
       "id": "join",
       "type": "parallelGateway",
       "name": "Join findings",
-      "x": 700,
-      "y": 140
+      "x": 720,
+      "y": 135
     },
     {
       "id": "draft",
@@ -91,8 +91,8 @@
       "input": {
         "user_prompt": "=vars.request + \" | Customer: \" + vars.customer_id + \" | Intake: \" + vars.intake_output + \" | Billing: \" + vars.billing_output + \" | Technical: \" + vars.technical_output + \" | Policy: \" + vars.policy_output"
       },
-      "x": 800,
-      "y": 120
+      "x": 840,
+      "y": 122
     },
     {
       "id": "review",
@@ -115,29 +115,29 @@
         "policy_output": "=vars.policy_output",
         "draft_output": "=vars.draft_output"
       },
-      "x": 1000,
-      "y": 120
+      "x": 1040,
+      "y": 122
     },
     {
       "id": "decision",
       "type": "exclusiveGateway",
       "name": "Approved?",
-      "x": 1210,
-      "y": 120
+      "x": 1240,
+      "y": 135
     },
     {
       "id": "approved",
       "type": "end",
       "name": "Reply approved",
-      "x": 1350,
-      "y": 60
+      "x": 1360,
+      "y": 75
     },
     {
       "id": "rejected",
       "type": "end",
       "name": "Escalated to a human queue",
-      "x": 1350,
-      "y": 180
+      "x": 1360,
+      "y": 195
     }
   ],
   "edges": [
