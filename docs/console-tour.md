@@ -36,7 +36,13 @@ join, the response writer, and the human decision.
 
 The designer edits the same graph visually: tasks, gateways, ends, edges, and
 node properties. Graphs are imported and exported as JSON and deployed as a new
-immutable version.
+immutable version. Nodes and edges keep their positions in the JSON, so a
+deployed graph opens exactly as authored. Edges support drag-to-move bendpoints:
+double-click an edge to add one, drag it to reposition, and double-click it to
+remove it. **Undo** and **Redo** in the toolbar (or `Ctrl+Z` / `Ctrl+Shift+Z`)
+step through canvas edits, and nodes and bendpoints snap to a 10px grid.
+
+![Edge selected with bendpoints and the Waypoints panel](../images/console-designer-waypoints.png)
 
 ## Agentic → Agents
 

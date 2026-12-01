@@ -146,110 +146,121 @@
       "to": "intake",
       "sourceHandle": "handle-right",
       "targetHandle": "handle-left",
-      "routing": {
-        "axis": "y",
-        "value": 160
-      }
+      "waypoints": []
     },
     {
       "from": "intake",
       "to": "fork",
       "sourceHandle": "handle-right",
       "targetHandle": "handle-left",
-      "routing": {
-        "axis": "y",
-        "value": 160
-      }
+      "waypoints": []
     },
     {
       "from": "fork",
       "to": "billing",
       "sourceHandle": "handle-right",
       "targetHandle": "handle-left",
-      "routing": {
-        "axis": "y",
-        "value": 80
-      }
+      "waypoints": [
+        {
+          "x": 454,
+          "y": 160
+        },
+        {
+          "x": 454,
+          "y": 80
+        },
+        {
+          "x": 476,
+          "y": 80
+        }
+      ]
     },
     {
       "from": "fork",
       "to": "technical",
       "sourceHandle": "handle-right",
       "targetHandle": "handle-left",
-      "routing": {
-        "axis": "y",
-        "value": 160
-      }
+      "waypoints": []
     },
     {
       "from": "fork",
       "to": "policy",
       "sourceHandle": "handle-right",
       "targetHandle": "handle-left",
-      "routing": {
-        "axis": "y",
-        "value": 240
-      }
+      "waypoints": [
+        {
+          "x": 454,
+          "y": 160
+        },
+        {
+          "x": 454,
+          "y": 240
+        },
+        {
+          "x": 476,
+          "y": 240
+        }
+      ]
     },
     {
       "from": "billing",
       "to": "join",
       "sourceHandle": "handle-right",
       "targetHandle": "handle-left",
-      "routing": {
-        "axis": "y",
-        "value": 160
-      }
+      "waypoints": [
+        {
+          "x": 700,
+          "y": 80
+        },
+        {
+          "x": 700,
+          "y": 160
+        }
+      ]
     },
     {
       "from": "technical",
       "to": "join",
       "sourceHandle": "handle-right",
       "targetHandle": "handle-left",
-      "routing": {
-        "axis": "y",
-        "value": 160
-      }
+      "waypoints": []
     },
     {
       "from": "policy",
       "to": "join",
       "sourceHandle": "handle-right",
       "targetHandle": "handle-left",
-      "routing": {
-        "axis": "y",
-        "value": 160
-      }
+      "waypoints": [
+        {
+          "x": 700,
+          "y": 240
+        },
+        {
+          "x": 700,
+          "y": 160
+        }
+      ]
     },
     {
       "from": "join",
       "to": "draft",
       "sourceHandle": "handle-right",
       "targetHandle": "handle-left",
-      "routing": {
-        "axis": "y",
-        "value": 160
-      }
+      "waypoints": []
     },
     {
       "from": "draft",
       "to": "review",
       "sourceHandle": "handle-right",
       "targetHandle": "handle-left",
-      "routing": {
-        "axis": "y",
-        "value": 160
-      }
+      "waypoints": []
     },
     {
       "from": "review",
       "to": "decision",
       "sourceHandle": "handle-right",
       "targetHandle": "handle-left",
-      "routing": {
-        "axis": "y",
-        "value": 160
-      }
+      "waypoints": []
     },
     {
       "from": "decision",
@@ -257,10 +268,20 @@
       "when": "=vars.approved == true",
       "sourceHandle": "handle-right",
       "targetHandle": "handle-left",
-      "routing": {
-        "axis": "y",
-        "value": 100
-      }
+      "waypoints": [
+        {
+          "x": 1314,
+          "y": 160
+        },
+        {
+          "x": 1314,
+          "y": 100
+        },
+        {
+          "x": 1336,
+          "y": 100
+        }
+      ]
     },
     {
       "from": "decision",
@@ -268,10 +289,20 @@
       "default": true,
       "sourceHandle": "handle-right",
       "targetHandle": "handle-left",
-      "routing": {
-        "axis": "y",
-        "value": 220
-      }
+      "waypoints": [
+        {
+          "x": 1314,
+          "y": 160
+        },
+        {
+          "x": 1314,
+          "y": 220
+        },
+        {
+          "x": 1336,
+          "y": 220
+        }
+      ]
     }
   ]
 }
